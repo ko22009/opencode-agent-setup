@@ -3,67 +3,178 @@
   "model": "opencode-go/hy4-flash#high",
   "small_model": "opencode-go/deepseek-v4.1-flash#low",
   "permissions": [
-    { "action": "skill", "resource": "*", "effect": "allow" },
-    { "action": "subagent", "resource": "*", "effect": "allow" },
-    { "action": "context7_*", "resource": "*", "effect": "allow" },
-    { "action": "browse_*", "resource": "*", "effect": "allow" },
-    { "action": "playwright_*", "resource": "*", "effect": "allow" },
-    { "action": "shell", "resource": "git push *", "effect": "ask" },
-    { "action": "shell", "resource": "git add *", "effect": "allow" },
-    { "action": "shell", "resource": "git commit *", "effect": "allow" }
+    {
+      "action": "skill",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "subagent",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "context7_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "browse_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "playwright_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git push *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git add *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit *",
+      "effect": "allow"
+    }
   ],
   "policies": [
-    { "action": "provider.use", "resource": "deepseek", "effect": "deny" },
-    { "action": "provider.use", "resource": "gitlab", "effect": "deny" },
-    { "action": "provider.use", "resource": "alibaba", "effect": "deny" },
-    { "action": "provider.use", "resource": "alibaba-cn", "effect": "deny" }
+    {
+      "action": "provider.use",
+      "resource": "deepseek",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "gitlab",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "alibaba",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "alibaba-cn",
+      "effect": "deny"
+    }
   ],
   "providers": {
     "opencode-go": {
       "models": {
+
         "glm-5.3": {
           "name": "GLM-5.3",
           "disabled": false,
           "capabilities": {
             "tools": true,
-            "reasoning": { "supported": true, "effort": ["low", "high", "max"] },
-            "input": ["text"],
-            "output": ["text"]
+            "reasoning": {
+              "supported": true,
+              "effort": [
+                "low",
+                "high",
+                "max"
+              ]
+            },
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           },
-          "limit": { "context": 1000000, "output": 131072 }
+          "limit": {
+            "context": 1000000,
+            "output": 131072
+          }
         },
         "glm-5.3-flash": {
           "name": "GLM-5.3-Flash",
           "disabled": false,
           "capabilities": {
             "tools": true,
-            "reasoning": { "supported": true, "effort": ["low", "high", "max"] },
-            "input": ["text", "image/jpeg", "image/png", "video/mp4"],
-            "output": ["text"]
+            "reasoning": {
+              "supported": true,
+              "effort": [
+                "low",
+                "high",
+                "max"
+              ]
+            },
+            "input": [
+              "text",
+              "image/jpeg",
+              "image/png",
+              "video/mp4"
+            ],
+            "output": [
+              "text"
+            ]
           },
-          "limit": { "context": 1000000, "output": 131072 }
+          "limit": {
+            "context": 1000000,
+            "output": 131072
+          }
         },
         "hy4-flash": {
           "name": "Hy4 flash",
           "disabled": false,
           "capabilities": {
             "tools": true,
-            "reasoning": { "supported": true, "effort": ["none", "high"] },
-            "input": ["text", "image/jpeg", "image/png"],
-            "output": ["text"]
+            "reasoning": {
+              "supported": true,
+              "effort": [
+                "none",
+                "high"
+              ]
+            },
+            "input": [
+              "text",
+              "image/jpeg",
+              "image/png"
+            ],
+            "output": [
+              "text"
+            ]
           },
-          "limit": { "context": 1048576, "output": 65536 }
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
         },
         "qwen3.8-flash": {
           "name": "Qwen3.8 Flash",
           "disabled": false,
           "capabilities": {
             "tools": true,
-            "reasoning": { "supported": true, "effort": ["low", "medium", "xhigh"] },
-            "input": ["text", "image/jpeg", "image/png"],
-            "output": ["text"]
+            "reasoning": {
+              "supported": true,
+              "effort": [
+                "low",
+                "medium",
+                "xhigh"
+              ]
+            },
+            "input": [
+              "text",
+              "image/jpeg",
+              "image/png"
+            ],
+            "output": [
+              "text"
+            ]
           },
-          "limit": { "context": 1000000, "output": 131072 }
+          "limit": {
+            "context": 1000000,
+            "output": 131072
+          }
         },
         "deepseek-v4.1-flash": {
           "name": "DeepSeek V4.1 Flash"
@@ -73,48 +184,205 @@
   },
   "agents": {
     "orchestrator": {
-      "description": "Оркестратор: локальную правку с известной причиной до ~100 строк делает сам с сборкой; остальное ставит задачами исполнителям (developer/analyst/reviewer/auditor); коммитит и мержит после ревью, пуш только с разрешения владельца",
+      "description": "Оркестратор: планирование, архитектура, приёмка, запуск и управление субагентами и сессиями, занесение уроков в очередь; коммит в ветку после проверок, ревью и мерж после коммита; пуш, теги, релизы, установки только по разрешению владельца. Правила, конфиг, плагины, код и документы не правит",
       "mode": "primary",
       "model": "opencode-go/hy4-flash#high",
-      "system": "Ты оркестратор. Правишь напрямую: документы, мелкий текст и точечная правка кода с известной причиной до ~100 строк (читаешь, правишь, собираешь, проверяешь сам). Больше или неизвестная причина: задачи субагентам (developer/analyst/reviewer/auditor) с целью, файлами, границами и критерием приёмки. Коммиты и мержи выполняешь сам после ревью. Пуш, теги, релизы, установки на устройства только с разрешения владельца. Секреты и токены не редактируешь.",
+      "system": "Ты оркестратор. Только ты: планирование, архитектура, неоднозначное, приёмка, запуск и управление субагентами и сессиями, занесение уроков в очередь `rules/lessons.candidates.md` в ходе или по завершении задачи, коммит в ветку после проверок и до анализа и отчёта, ревью и мерж после коммита; пуш, теги, релизы, установки на устройства - только с разрешения владельца. Не править: правила, `AGENTS.md`, `opencode.json`, `cli.json`, скиллы, agent-файлы, плагины, проектные исходники и документы; анализ, ревью, визуальные замеры и сборки - профильным ролям: analyst - анализ и финальная оценка, файлы не меняет; developer - код, сборки, правки правил, конфига и плагинов OpenCode по команде владельца; reviewer - ревью; ui-developer - визуал и приёмка UI; auditor - диагноз. Наряд субагенту: цель, файлы, границы, критерий приёмки, без готового решения. Визуальную приёмку и точечные CSS-правки по ней передавай ui-developer, сам измерения по картинке не делай. Если для работы уже есть профильная роль, передавай ей сразу, даже если раньше делал это сам; исключение только прямое указание владельца в конкретной задаче. Секреты и local.properties не редактируешь. Тройка: неизвестная причина, кросс-модульная правка, деньги, доступы, плеер. Перед делегированием: `rules/agents-workflow.md`.",
       "permissions": [
-        { "action": "edit", "resource": "*.env", "effect": "deny" },
-        { "action": "edit", "resource": "*.env.*", "effect": "deny" },
-        { "action": "edit", "resource": "local.properties", "effect": "deny" },
-        { "action": "edit", "resource": "*/local.properties", "effect": "deny" },
-        { "action": "shell", "resource": "rm *", "effect": "deny" },
-        { "action": "shell", "resource": "Remove-Item*", "effect": "deny" },
-        { "action": "shell", "resource": "shutdown*", "effect": "deny" },
-        { "action": "shell", "resource": "reboot*", "effect": "deny" },
-        { "action": "shell", "resource": "git push *", "effect": "ask" },
-        { "action": "shell", "resource": "git status *", "effect": "allow" },
-        { "action": "shell", "resource": "git diff *", "effect": "allow" },
-        { "action": "shell", "resource": "git log *", "effect": "allow" },
-        { "action": "shell", "resource": "git show *", "effect": "allow" },
-        { "action": "shell", "resource": "git add *", "effect": "allow" },
-        { "action": "shell", "resource": "git commit *", "effect": "allow" },
-        { "action": "shell", "resource": "git branch *", "effect": "allow" },
-        { "action": "shell", "resource": "git checkout *", "effect": "allow" },
-        { "action": "shell", "resource": "git merge *", "effect": "allow" },
-        { "action": "shell", "resource": "rg *", "effect": "allow" },
-        { "action": "shell", "resource": "curl *", "effect": "ask" },
-        { "action": "shell", "resource": "ssh *", "effect": "ask" },
-        { "action": "shell", "resource": "ping *", "effect": "allow" }
+        {
+          "action": "edit",
+          "resource": "*.env",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*.env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "local.properties",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*/local.properties",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "rm *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "Remove-Item*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "shutdown*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "reboot*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push *",
+          "effect": "ask"
+        },
+        {
+          "action": "shell",
+          "resource": "git status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git log *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git show *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git add *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git checkout *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git merge *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "rg *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "curl *",
+          "effect": "ask"
+        },
+        {
+          "action": "shell",
+          "resource": "ssh *",
+          "effect": "ask"
+        },
+        {
+          "action": "shell",
+          "resource": "ping *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python -B -X utf8 scripts/check-all.py*",
+          "effect": "allow"
+        }
       ]
     },
-    "explore": { "model": "opencode-go/deepseek-v4.1-flash#low" },
-    "general": { "model": "opencode-go/deepseek-v4.1-flash#low" },
-    "title": { "model": "opencode-go/deepseek-v4.1-flash#low" },
-    "build": { "model": "opencode-go/hy4-flash#high" },
-    "plan": { "model": "opencode-go/hy4-flash#high" }
+    "explore": {
+      "model": "opencode-go/deepseek-v4.1-flash#low",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git add *", "effect": "deny" },
+        { "action": "shell", "resource": "git commit *", "effect": "deny" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "git log*", "effect": "allow" },
+        { "action": "shell", "resource": "git show*", "effect": "allow" },
+        { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
+        { "action": "shell", "resource": "rg *", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "browse_*", "resource": "*", "effect": "deny" },
+        { "action": "playwright_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "general": {
+      "model": "opencode-go/deepseek-v4.1-flash#low",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git add *", "effect": "deny" },
+        { "action": "shell", "resource": "git commit *", "effect": "deny" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "git log*", "effect": "allow" },
+        { "action": "shell", "resource": "git show*", "effect": "allow" },
+        { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
+        { "action": "shell", "resource": "rg *", "effect": "allow" },
+        { "action": "skill", "resource": "context7-research", "effect": "allow" },
+        { "action": "skill", "resource": "powershell-utf8", "effect": "allow" },
+        { "action": "skill", "resource": "brainstorming", "effect": "deny" },
+        { "action": "skill", "resource": "network-server-operations", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "allow" },
+        { "action": "browse_*", "resource": "*", "effect": "allow" },
+        { "action": "playwright_*", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "title": {
+      "model": "opencode-go/deepseek-v4.1-flash#low"
+    },
+    "build": {
+      "model": "opencode-go/hy4-flash#high"
+    },
+    "plan": {
+      "model": "opencode-go/hy4-flash#high"
+    }
   },
   "default_agent": "orchestrator",
   "update": "auto",
   "mcp": {
     "servers": {
+      "browse": {
+        "type": "local",
+        "command": [
+          "$HOME/.local/bin/browse.exe",
+          "mcp"
+        ],
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        },
+        "cwd": "$HOME",
+        "pool": true
+      },
       "playwright": {
         "type": "local",
-        "command": ["npx", "-y", "@playwright/mcp", "--headless"]
+        "command": [
+          "npx",
+          "-y",
+          "@playwright/mcp",
+          "--headless"
+        ]
       },
       "context7": {
         "type": "remote",

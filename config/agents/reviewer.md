@@ -28,6 +28,27 @@ permissions:
   - action: shell
     resource: "git ls-files*"
     effect: allow
+  - action: shell
+    resource: "*>*"
+    effect: deny
+  - action: shell
+    resource: "*|*"
+    effect: deny
+  - action: shell
+    resource: "*--output*"
+    effect: deny
+  - action: shell
+    resource: "*Out-File*"
+    effect: deny
+  - action: shell
+    resource: "*Tee-Object*"
+    effect: deny
+  - action: shell
+    resource: "*Set-Content*"
+    effect: deny
+  - action: shell
+    resource: "*Add-Content*"
+    effect: deny
   - action: skill
     resource: "context7-research"
     effect: deny
