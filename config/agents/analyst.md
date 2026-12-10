@@ -57,7 +57,10 @@ permissions:
     effect: deny
   - action: skill
     resource: "brainstorming"
-    effect: deny
+    effect: allow
+  - action: skill
+    resource: "find-skills"
+    effect: allow
   - action: skill
     resource: "browser-automation"
     effect: deny

@@ -1,0 +1,154 @@
+.lessons-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-inline: 0;
+}
+
+.lessons-candidate {
+  display: flex;
+  align-items: center;
+  /* Matches the 20px line box of the 13px description, so the badges center. */
+  min-height: 20px;
+  gap: 8px;
+  min-width: 0;
+  /* The last row keeps its original gap to the dialog footer line. */
+  padding-bottom: 1px;
+  padding-inline: 0;
+  font-weight: normal;
+}
+
+/* Rows above another row get a visible 4px gap on each side of the internal
+   separator, so badges on neighbouring rows never touch the line. */
+.lessons-candidate:has(+ .lessons-candidate) {
+  padding-bottom: 4px;
+}
+
+/* Each row after the first owns its top gap. A single border-top draws the
+   separator; the first row keeps the gap from the divider above it. */
+.lessons-candidate + .lessons-candidate {
+  border-top: 1px solid var(--v2-border-border-muted);
+  padding-top: 4px;
+}
+
+.lessons-candidate-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.lessons-candidate-badge {
+  flex-shrink: 0;
+  /* 20px box with 1px borders leaves an 18px content area; centering the text
+     as a flex item with a tight line box puts the glyphs on the box center. */
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--v2-border-border-muted);
+  border-radius: 999px;
+  background: var(--v2-background-bg-layer-02);
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.lessons-candidate-date {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Host dialogs have no built-in header/content divider; this draws it under the
+   title using the host border variable. */
+.lessons-dialog-divider {
+  width: 100%;
+  border-top: 1px solid var(--v2-border-border-muted);
+  /* 8px visual gap from the line to the first row's text: the 5px padding plus
+     the row's font leading. */
+  padding-top: 5px;
+}
+
+/* The host header has 16px bottom padding. The agreed gap between the title and
+   its divider is 8px, so override it only for the dialog that carries our
+   divider and leave every other dialog with the host value. */
+[data-component="dialog-v2"]:has(.lessons-dialog-divider) [data-slot="dialog-container"] [data-slot="dialog-content"] [data-slot="dialog-header"] {
+  padding-bottom: 8px;
+}
+
+/* The host footer adds 16px above our bordered footer element, which made the
+   gap from the last row to the line too large. Scope a smaller top padding to
+   our dialog only; the element's own 16px below the line stays. */
+[data-component="dialog-v2"]:has(.lessons-dialog-divider) [data-slot="dialog-container"] [data-slot="dialog-content"] [data-slot="dialog-footer"] {
+  padding-top: 4px;
+}
+
+/* The owner asked to separate the dialog footer with a line. The host
+   [data-slot=dialog-footer] padding wraps this element from outside, so it
+   spaces the line from the rows but not the line from the button; the top
+   padding here restores the agreed 16px below the line. */
+.lessons-candidate-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--v2-border-border-muted);
+}
+
+/* Keep the progress circle to the left of the label without shifting the
+   header when it appears. */
+.lessons-header-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The plugin SDK's only popover is ctx.ui.Menu; its trigger is a host Button.
+   These values mirror Button variant="ghost-muted" from
+   packages/ui/src/actions/button/button.css, with the same padding/color
+   overrides SessionContextUsage applies inline. The cursor is controlled by the
+   host; the plugin does not override it. */
+.lessons-header-menu button[data-component="button-v2"] {
+  height: 28px;
+  padding-inline: 6px;
+  gap: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--v2-font-family-sans);
+  font-size: 13px;
+  font-weight: 440;
+  line-height: 20px;
+  letter-spacing: -0.04px;
+  font-variant-numeric: tabular-nums;
+  color: var(--v2-text-text-faint);
+}
+
+@media (hover: hover) {
+  .lessons-header-menu button[data-component="button-v2"]:hover {
+    background-color: var(--v2-overlay-simple-overlay-hover);
+  }
+}
+
+.lessons-header-menu button[data-component="button-v2"]:active {
+  background-color: var(--v2-overlay-simple-overlay-pressed);
+}
+
+/* Open menu state. The host marks an open menu trigger with data-expanded and
+   uses the same colors for ghost-muted buttons in button.css. Hover keeps the
+   muted color; only the open state brightens the text and its icon. */
+.lessons-header-menu button[data-component="button-v2"][data-expanded] {
+  color: var(--v2-text-text-base);
+}
+
+.lessons-header-menu button[data-component="button-v2"][data-expanded] [data-slot="icon-svg"] {
+  color: var(--v2-icon-icon-base);
+}

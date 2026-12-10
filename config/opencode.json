@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "plugins": ["./plugins/lessons-candidates"],
   "model": "opencode-go/hy4-flash#high",
   "small_model": "opencode-go/deepseek-v4.1-flash#low",
   "permissions": [

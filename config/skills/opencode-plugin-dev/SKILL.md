@@ -1,6 +1,6 @@
 ---
 name: opencode-plugin-dev
-description: Разработка и отладка плагинов OpenCode V2, особенно TUI. Триггеры: «плагин opencode», «TUI плагин», «слот в TUI», «как добавить кнопку в opencode», «вызвать API из плагина», «скилл в prompt OpenCode», «почему плагин не грузится». Загружать перед написанием кода, использующего @opencode/plugin, @opencode/client или OpenTUI, и перед правкой cli.json или каталога plugins.
+description: "Разработка и отладка плагинов OpenCode V2, особенно TUI. Триггеры: «плагин opencode», «TUI плагин», «слот в TUI», «как добавить кнопку в opencode», «вызвать API из плагина», «скилл в prompt OpenCode», «почему плагин не грузится». Загружать перед написанием кода, использующего @opencode/plugin, @opencode/client или OpenTUI, и перед правкой cli.json или каталога plugins."
 ---
 
 # Плагины OpenCode V2
