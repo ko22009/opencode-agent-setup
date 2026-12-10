@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { parseCandidates } from "./parser.ts"
+import { parseCandidates, parseTasks } from "./parser.ts"
 
 const FIXTURE = [
   "# Очередь кандидатов уроков",
@@ -140,4 +140,47 @@ test("returns an empty list for malformed or empty input", () => {
   assert.deepEqual(parseCandidates(""), [])
   assert.deepEqual(parseCandidates("```not markdown"), [])
   assert.deepEqual(parseCandidates("## Кандидаты\n\n### YYYY-MM-DD — шаблон"), [])
+})
+
+test("does not fall back to headings inside a tasks section", () => {
+  const content = ["## Задачи", "### 2026-12-10 — a background task"].join("\n")
+  assert.deepEqual(
+    parseCandidates(content).map((item) => item.title),
+    [],
+  )
+})
+
+test("parses tasks with status from their own file", () => {
+  const content = [
+    "# Задачи в работе",
+    "",
+    "## Задачи",
+    "",
+    "### 2026-12-10 — сравнение моделей ревьюера",
+    "",
+    "- Статус: завершено 2026-12-10.",
+    "- Факт: шум.",
+    "",
+    "### 2026-12-09 — другая задача",
+    "- Проект: lazytv",
+  ].join("\n")
+  const tasks = parseTasks(content)
+  assert.deepEqual(
+    tasks.map((task) => [task.date, task.project, task.status]),
+    [
+      ["10.12", "global", "завершено 2026-12-10."],
+      ["09.12", "lazytv", null],
+    ],
+  )
+  assert.deepEqual(tasks.map((task) => task.description), [
+    "сравнение моделей ревьюера",
+    "другая задача",
+  ])
+})
+
+test("tasks never leak into the lessons count", () => {
+  const lessons = ["## Кандидаты", "### 2026-12-10 — lesson one"].join("\n")
+  const tasks = ["## Задачи", "### 2026-12-10 — a task", "### 2026-12-10 — another task"].join("\n")
+  assert.equal(parseCandidates(lessons).length, 1)
+  assert.equal(parseTasks(tasks).length, 2)
 })

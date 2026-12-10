@@ -1,23 +1,27 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { Show, createEffect, createSignal, onCleanup } from "solid-js"
 import { unwatchFile, watchFile } from "node:fs"
-import type { Candidate } from "./parser.ts"
+import type { Candidate, Task } from "./parser.ts"
 import { APPLY_PROMPT, SESSION_TITLE } from "./shared.ts"
-import { RULES_FILE, readCandidates } from "./queue.ts"
+import { RULES_FILE, TASKS_FILE, readCandidates, readTasks } from "./queue.ts"
 
 export default Plugin.define({
   id: "lessons-candidates",
   setup(context) {
     const [candidates, setCandidates] = createSignal<Candidate[]>(readCandidates())
+    // Background tasks come from a separate file and never count as lessons.
+    const [tasks, setTasks] = createSignal<Task[]>(readTasks())
     const [processing, setProcessing] = createSignal(false)
     const refresh = () => {
       const next = readCandidates()
       setCandidates(next)
+      setTasks(readTasks())
       return next
     }
 
     const onFileChange = () => refresh()
     watchFile(RULES_FILE, { interval: 1000 }, onFileChange)
+    watchFile(TASKS_FILE, { interval: 1000 }, onFileChange)
 
     const warning = context.theme?.text?.feedback?.warning?.base ?? context.theme?.text?.base
 
@@ -94,17 +98,28 @@ export default Plugin.define({
 
     const openDialog = async () => {
       const list = refresh()
-      if (list.length === 0) {
+      const taskList = tasks()
+      if (list.length === 0 && taskList.length === 0) {
         context.ui.toast.show({ message: "Необработанных кандидатов нет", variant: "info" })
         return
       }
       try {
         await context.ui.dialog.select({
           title: `Кандидаты уроков: ${list.length}`,
-          options: list.map((candidate, index) => ({
-            title: candidate.title,
-            value: String(index),
-          })),
+          options: [
+            // Todos are a separate area named `todos`, shown first (before the
+            // lessons rows); they never join the lessons rows and are not counted.
+            ...taskList.map((task, index) => ({
+              title: task.date ? `[${task.date}] ${task.description}` : task.description,
+              value: `task:${index}`,
+              category: "todos",
+              disabled: true,
+            })),
+            ...list.map((candidate, index) => ({
+              title: candidate.title,
+              value: `candidate:${index}`,
+            })),
+          ],
           actions: [
             {
               bind: "ctrl+a",
@@ -127,7 +142,7 @@ export default Plugin.define({
     const unregisterSlot = context.ui.slot({
       append: "prompt.footer.status",
       render: () => (
-        <Show when={candidates().length > 0}>
+        <Show when={candidates().length > 0 || tasks().length > 0}>
           <Indicator count={() => candidates().length} processing={processing} fg={warning} onOpen={() => void openDialog()} />
         </Show>
       ),
@@ -148,6 +163,7 @@ export default Plugin.define({
 
     return () => {
       unwatchFile(RULES_FILE, onFileChange)
+      unwatchFile(TASKS_FILE, onFileChange)
       unregisterSlot?.()
       unregisterKeymap?.()
     }
@@ -188,7 +204,7 @@ function Indicator(props: { count: () => number; processing: () => boolean; fg?:
       }}
     >
       {props.processing() ? ` ${frames[frame()]} ` : " "}
-      {`${props.count()} ${word(props.count())}`}
+      {`${word(props.count())} ${props.count()}`}
     </text>
   )
 }

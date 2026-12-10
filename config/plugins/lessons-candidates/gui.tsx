@@ -1,6 +1,6 @@
 import { Plugin, Slot, Command, Style } from "@opencode/plugin/gui"
 import { Show, createSignal, onCleanup } from "solid-js"
-import type { Candidate } from "./parser.ts"
+import type { Candidate, Task } from "./parser.ts"
 import { LessonsRpc } from "./rpc.ts"
 import { LessonsDialog } from "./gui/lessons-dialog.tsx"
 import css from "./gui/lessons.css?inline"
@@ -9,13 +9,15 @@ import css from "./gui/lessons.css?inline"
 // poll is enough: the queue changes when a human edits Markdown.
 const POLL_MS = 3000
 
-// Count next to the word, no flag glyph. The spinner sits to the left of this
-// text in the header and shows only while Apply runs.
-const label = (count: number) => `${count} ${count === 1 ? "lesson" : "lessons"}`
+// Count to the right of the word, no flag glyph. The spinner sits to the left
+// of this text in the header and shows only while Apply runs.
+const label = (count: number) => `${count === 1 ? "lesson" : "lessons"} ${count}`
 
 export default Plugin.define({
   setup(ctx) {
     const [candidates, setCandidates] = createSignal<readonly Candidate[]>([])
+    // Background tasks come from a separate file and never count as lessons.
+    const [tasks, setTasks] = createSignal<readonly Task[]>([])
     const [busy, setBusy] = createSignal(false)
     // True only while the Apply call runs, so the header spinner starts on the
     // click itself and not only on the next session poll.
@@ -25,13 +27,24 @@ export default Plugin.define({
     const refresh = async () => {
       try {
         // Read the client here: it is replaced after a server restart.
-        const next = await ctx.client.rpc(LessonsRpc).list({})
+        const [next, nextTasks] = await Promise.all([
+          ctx.client.rpc(LessonsRpc).list({}),
+          ctx.client.rpc(LessonsRpc).tasks({}),
+        ])
         const current = candidates()
         // Update the signal only when the content really changed: an unchanged
         // poll must not recreate the mounted menu and close an open popover.
         const changed =
           next.length !== current.length || next.some((item, index) => item.label !== current[index]?.label)
         if (changed) setCandidates(next)
+        const currentTasks = tasks()
+        const tasksChanged =
+          nextTasks.length !== currentTasks.length ||
+          nextTasks.some(
+            (item, index) =>
+              item.title !== currentTasks[index]?.title || item.status !== currentTasks[index]?.status,
+          )
+        if (tasksChanged) setTasks(nextTasks)
       } catch {
         // Keep the last known list while the server is unreachable.
       }
@@ -111,7 +124,7 @@ export default Plugin.define({
       ))
     }
 
-    const menuItems = (list: readonly Candidate[], isBusy: boolean) => {
+    const menuItems = (list: readonly Candidate[], taskList: readonly Task[], isBusy: boolean) => {
       const rows = list.flatMap((candidate, index) => [
         ...(index > 0 ? [{ type: "separator" as const }] : []),
         {
@@ -121,7 +134,21 @@ export default Plugin.define({
           onSelect: () => {},
         },
       ])
+      // Todos are a separate area named `todos`, shown first (left of the
+      // lessons rows); they never join the lessons rows and are not counted.
+      const taskRows = taskList.map((task) => ({
+        label: task.date ? `[${task.date}] ${task.description}` : task.description,
+        keys: [task.project],
+        disabled: true,
+        onSelect: () => {},
+      }))
       return [
+        ...(taskRows.length > 0
+          ? [
+              { type: "group" as const, label: "todos", items: taskRows },
+              { type: "separator" as const },
+            ]
+          : []),
         ...rows,
         { type: "separator" as const },
         { label: "Применить", disabled: isBusy, onSelect: () => void apply() },
@@ -135,7 +162,7 @@ export default Plugin.define({
     ctx.add(Slot, {
       at: "session.header" as const,
       render: () => (
-        <Show when={candidates().length > 0}>
+        <Show when={candidates().length > 0 || tasks().length > 0}>
           <ctx.ui.Tooltip value="Кандидаты правил" placement="bottom">
             <div class="lessons-header-menu">
               <Show when={processing()}>
@@ -144,7 +171,7 @@ export default Plugin.define({
               <ctx.ui.Menu
                 label={label(candidates().length)}
                 trigger="button"
-                items={menuItems(candidates(), busy())}
+                items={menuItems(candidates(), tasks(), busy())}
               />
             </div>
           </ctx.ui.Tooltip>
