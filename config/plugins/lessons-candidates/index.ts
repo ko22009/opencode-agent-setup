@@ -1,7 +1,7 @@
 import { Plugin } from "@opencode/plugin"
 import { resolve } from "node:path"
 import { commitGateIssues, fileKey, isGitAddCommand, isGitCommitAll, isGitCommitCommand, journalDiff, stagesThenCommits, stagedFiles } from "./commit-gate.ts"
-import { readCandidates, readTasks } from "./queue.ts"
+import { readCandidates } from "./queue.ts"
 import { LessonsRpc } from "./rpc.ts"
 import { APPLY_PROMPT, SESSION_TITLE } from "./shared.ts"
 
@@ -87,9 +87,6 @@ export default Plugin.define({
     await context.rpc.register(LessonsRpc, {
       async list() {
         return readCandidates()
-      },
-      async tasks() {
-        return readTasks()
       },
       async apply() {
         if (applying) throw new Error("apply is already in progress")

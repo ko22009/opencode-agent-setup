@@ -1,27 +1,64 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { Show, createEffect, createSignal, onCleanup } from "solid-js"
 import { unwatchFile, watchFile } from "node:fs"
-import type { Candidate, Task } from "./parser.ts"
-import { APPLY_PROMPT, SESSION_TITLE } from "./shared.ts"
-import { RULES_FILE, TASKS_FILE, readCandidates, readTasks } from "./queue.ts"
+import type { Candidate } from "./parser.ts"
+import { APPLY_PROMPT, SESSION_TITLE, shellTasks, type ActiveTask } from "./shared.ts"
+import { RULES_FILE, readCandidates } from "./queue.ts"
 
 export default Plugin.define({
   id: "lessons-candidates",
   setup(context) {
     const [candidates, setCandidates] = createSignal<Candidate[]>(readCandidates())
-    // Background tasks come from a separate file and never count as lessons.
-    const [tasks, setTasks] = createSignal<Task[]>(readTasks())
+    // Running sessions, including the current chat. Counting it lets the pill
+    // explain why Apply stays blocked while the user is inside an active session.
+    const [tasks, setTasks] = createSignal<readonly ActiveTask[]>([])
     const [processing, setProcessing] = createSignal(false)
     const refresh = () => {
       const next = readCandidates()
       setCandidates(next)
-      setTasks(readTasks())
       return next
+    }
+
+    // In-progress rows come from running sessions (session.active() by id,
+    // session.get() for titles) and running shells (client.shell.list(), with
+    // metadata.sessionID naming the owning session). The route's session is an
+    // ordinary row too: same title, and a click opens the current chat.
+    const refreshTasks = async () => {
+      try {
+        const [activeRaw, shellRaw] = await Promise.all([
+          context.client.session.active(),
+          context.client.shell.list(),
+        ])
+        const active = ((activeRaw as { data?: Record<string, unknown> })?.data ?? activeRaw) as Record<string, unknown>
+        const ids = Object.keys(active)
+        const infos = await Promise.all(
+          ids.map(async (id) => {
+            try {
+              const info = await context.client.session.get({ sessionID: id })
+              return { id, title: info.title?.trim() || id }
+            } catch {
+              // A session can stop between active() and get(); drop it.
+              return undefined
+            }
+          }),
+        )
+        const sessionTasks: ActiveTask[] = infos
+          .filter((item): item is { id: string; title: string } => item !== undefined)
+          .map((item) => ({ id: item.id, title: item.title, sessionID: item.id }))
+        const shells = (Array.isArray(shellRaw) ? shellRaw : (shellRaw as { data?: unknown })?.data) as
+          | Parameters<typeof shellTasks>[0]
+          | undefined
+        const next = [...sessionTasks, ...shellTasks(shells ?? [])]
+        if (JSON.stringify(next) !== JSON.stringify(tasks())) setTasks(next)
+      } catch {
+        // Keep the last known list while the server is unreachable.
+      }
     }
 
     const onFileChange = () => refresh()
     watchFile(RULES_FILE, { interval: 1000 }, onFileChange)
-    watchFile(TASKS_FILE, { interval: 1000 }, onFileChange)
+    void refreshTasks()
+    const tasksTimer = setInterval(() => void refreshTasks(), 3000)
 
     const warning = context.theme?.text?.feedback?.warning?.base ?? context.theme?.text?.base
 
@@ -98,29 +135,18 @@ export default Plugin.define({
 
     const openDialog = async () => {
       const list = refresh()
-      const taskList = tasks()
-      if (list.length === 0 && taskList.length === 0) {
+      if (list.length === 0) {
         context.ui.toast.show({ message: "Необработанных кандидатов нет", variant: "info" })
         return
       }
       try {
         await context.ui.dialog.select({
           title: `Кандидаты уроков: ${list.length}`,
-          options: [
-            // Lessons first, then todos; each is its own category so a task
-            // never shows under the lessons heading and vice versa.
-            ...list.map((candidate, index) => ({
-              title: candidate.title,
-              value: `candidate:${index}`,
-              category: "lessons",
-            })),
-            ...taskList.map((task, index) => ({
-              title: task.date ? `[${task.date}] ${task.description}` : task.description,
-              value: `task:${index}`,
-              category: "todos",
-              disabled: true,
-            })),
-          ],
+          options: list.map((candidate, index) => ({
+            title: candidate.title,
+            value: `candidate:${index}`,
+            category: "lessons",
+          })),
           actions: [
             {
               bind: "ctrl+a",
@@ -140,11 +166,57 @@ export default Plugin.define({
       }
     }
 
+    // In-progress rows have their own list so they never join the lesson dialog
+    // nor the candidate count. A row with a session id opens that session; a row
+    // without one stays informational and cannot be chosen.
+    const openTasks = async () => {
+      await refreshTasks()
+      const taskList = tasks()
+      if (taskList.length === 0) {
+        context.ui.toast.show({ message: "Задач в работе нет", variant: "info" })
+        return
+      }
+      try {
+        const chosen = await context.ui.dialog.select({
+          title: `in progress: ${taskList.length}`,
+          options: taskList.map((task, index) => ({
+            title: task.title,
+            value: `task:${index}`,
+            category: "in progress",
+            disabled: !task.sessionID,
+          })),
+        })
+        if (chosen === undefined) return
+        const index = Number(chosen.slice("task:".length))
+        const sessionID = taskList[index]?.sessionID
+        if (sessionID) context.ui.router.navigate({ type: "session", sessionID })
+      } catch (error) {
+        context.ui.toast.show({
+          title: "Не удалось открыть список",
+          message: error instanceof Error ? error.message : String(error),
+          variant: "error",
+        })
+      }
+    }
+
     const unregisterSlot = context.ui.slot({
       append: "prompt.footer.status",
       render: () => (
         <Show when={candidates().length > 0 || tasks().length > 0}>
-          <Indicator count={() => candidates().length} processing={processing} fg={warning} onOpen={() => void openDialog()} />
+          <box flexDirection="row" gap={1}>
+            <Show when={tasks().length > 0}>
+              <Indicator
+                count={() => tasks().length}
+                processing={() => false}
+                word={() => "in progress"}
+                fg={warning}
+                onOpen={() => void openTasks()}
+              />
+            </Show>
+            <Show when={candidates().length > 0}>
+              <Indicator count={() => candidates().length} processing={processing} fg={warning} onOpen={() => void openDialog()} />
+            </Show>
+          </box>
         </Show>
       ),
     })
@@ -164,14 +236,20 @@ export default Plugin.define({
 
     return () => {
       unwatchFile(RULES_FILE, onFileChange)
-      unwatchFile(TASKS_FILE, onFileChange)
+      clearInterval(tasksTimer)
       unregisterSlot?.()
       unregisterKeymap?.()
     }
   },
 })
 
-function Indicator(props: { count: () => number; processing: () => boolean; fg?: string; onOpen: () => void }) {
+function Indicator(props: {
+  count: () => number
+  processing: () => boolean
+  word?: (count: number) => string
+  fg?: string
+  onOpen: () => void
+}) {
   let pressed = false
   // OpenTUI has no loader component, so a short braille cycle stands in for the
   // GUI spinner. It runs only while Apply is processing.
@@ -185,7 +263,7 @@ function Indicator(props: { count: () => number; processing: () => boolean; fg?:
     const timer = setInterval(() => setFrame((value) => (value + 1) % frames.length), 100)
     onCleanup(() => clearInterval(timer))
   })
-  const word = (count: number) => (count === 1 ? "lesson" : "lessons")
+  const word = (count: number) => props.word?.(count) ?? (count === 1 ? "lesson" : "lessons")
   return (
     <text
       selectable={false}

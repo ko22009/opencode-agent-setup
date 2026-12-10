@@ -1,6 +1,7 @@
 import { Plugin, Slot, Command, Style } from "@opencode/plugin/gui"
-import { Show, createSignal, onCleanup } from "solid-js"
-import type { Candidate, Task } from "./parser.ts"
+import { For, Show, createSignal, onCleanup } from "solid-js"
+import type { Candidate } from "./parser.ts"
+import { shellTasks, type ActiveTask } from "./shared.ts"
 import { LessonsRpc } from "./rpc.ts"
 import { LessonsDialog } from "./gui/lessons-dialog.tsx"
 import css from "./gui/lessons.css?inline"
@@ -13,45 +14,78 @@ const POLL_MS = 3000
 // of this text in the header and shows only while Apply runs.
 const label = (count: number) => `${count === 1 ? "lesson" : "lessons"} ${count}`
 
-// The todos count is a plain pill: it only reflects background tasks and never
-// mixes with the lessons count.
-const todosLabel = (count: number) => `todos ${count}`
+// The in-progress trigger opens its own task-only popover and never mixes with
+// the lessons count.
+const inProgressLabel = (count: number) => `in progress ${count}`
 
 export default Plugin.define({
   setup(ctx) {
     const [candidates, setCandidates] = createSignal<readonly Candidate[]>([])
-    // Background tasks come from a separate file and never count as lessons.
-    const [tasks, setTasks] = createSignal<readonly Task[]>([])
+    // Running sessions, including the current chat. Counting it lets the pill
+    // explain why Apply stays blocked while the user is inside an active session.
+    const [tasks, setTasks] = createSignal<readonly ActiveTask[]>([])
     const [busy, setBusy] = createSignal(false)
     // True only while the Apply call runs, so the header spinner starts on the
     // click itself and not only on the next session poll.
     const [processing, setProcessing] = createSignal(false)
     let applying = false
 
-    const refresh = async () => {
+    // In-progress rows come from two sources: running sessions (session.active()
+    // lists them by id, session.get() supplies each title) and running shells
+    // (client.shell.list(), with metadata.sessionID naming the owning session).
+    // The current chat is an ordinary row too: it shows the same title and opens
+    // the current chat on click, so the count matches what Apply waits on.
+    const refreshTasks = async () => {
+      try {
+        const [activeRaw, shellRaw] = await Promise.all([
+          ctx.client.session.active(),
+          ctx.client.shell.list(),
+        ])
+        const active = ((activeRaw as { data?: Record<string, unknown> })?.data ?? activeRaw) as Record<string, unknown>
+        const ids = Object.keys(active)
+        const infos = await Promise.all(
+          ids.map(async (id) => {
+            try {
+              const info = await ctx.client.session.get({ sessionID: id })
+              return { id, title: info.title?.trim() || id }
+            } catch {
+              // A session can stop between active() and get(); drop it.
+              return undefined
+            }
+          }),
+        )
+        const sessionTasks: ActiveTask[] = infos
+          .filter((item): item is { id: string; title: string } => item !== undefined)
+          .map((item) => ({ id: item.id, title: item.title, sessionID: item.id }))
+        const shells = (Array.isArray(shellRaw) ? shellRaw : (shellRaw as { data?: unknown })?.data) as
+          | Parameters<typeof shellTasks>[0]
+          | undefined
+        const next = [...sessionTasks, ...shellTasks(shells ?? [])]
+        // Compare the whole list: any change must reach the tooltip, while an
+        // unchanged poll keeps the open popover mounted.
+        if (JSON.stringify(next) !== JSON.stringify(tasks())) setTasks(next)
+      } catch {
+        // Keep the last known list while the server is unreachable.
+      }
+    }
+
+    const refreshCandidates = async () => {
       try {
         // Read the client here: it is replaced after a server restart.
-        const [next, nextTasks] = await Promise.all([
-          ctx.client.rpc(LessonsRpc).list({}),
-          ctx.client.rpc(LessonsRpc).tasks({}),
-        ])
+        const next = await ctx.client.rpc(LessonsRpc).list({})
         const current = candidates()
         // Update the signal only when the content really changed: an unchanged
         // poll must not recreate the mounted menu and close an open popover.
         const changed =
           next.length !== current.length || next.some((item, index) => item.label !== current[index]?.label)
         if (changed) setCandidates(next)
-        const currentTasks = tasks()
-        const tasksChanged =
-          nextTasks.length !== currentTasks.length ||
-          nextTasks.some(
-            (item, index) =>
-              item.title !== currentTasks[index]?.title || item.status !== currentTasks[index]?.status,
-          )
-        if (tasksChanged) setTasks(nextTasks)
       } catch {
         // Keep the last known list while the server is unreachable.
       }
+    }
+
+    const refresh = async () => {
+      await Promise.all([refreshCandidates(), refreshTasks()])
     }
 
     void refresh()
@@ -128,27 +162,57 @@ export default Plugin.define({
       ))
     }
 
-    const menuItems = (list: readonly Candidate[], taskList: readonly Task[], isBusy: boolean) => {
-      // Lessons first, then todos: each is its own group with its own count, so
-      // a task never appears under the lessons heading and vice versa.
-      const lessonRows = list.map((candidate) => ({
+    // Clicking a row shows that session in the tab strip. A row without a
+    // session id (a shell whose metadata names no session) stays informational.
+    const openTask = (task: ActiveTask) => {
+      if (!task.sessionID) return
+      const server =
+        ctx.sessions.current()?.server.id ??
+        ctx.sessions.list().find((ref) => ref.id === task.sessionID)?.server.id
+      if (!server) return
+      ctx.tabs.open({ server, id: task.sessionID }, { focus: true })
+    }
+
+    // In-progress rows are clickable when they name a session. They show only
+    // the task title, never a status label.
+    const taskRows = (taskList: readonly ActiveTask[]) =>
+      taskList.map((task) => ({
+        label: task.title,
+        disabled: !task.sessionID,
+        onSelect: () => openTask(task),
+      }))
+
+    // Hover content for the in-progress pill: the running tasks the click menu
+    // also shows, rendered as a compact read-only stack. The empty branch keeps
+    // the tooltip meaningful if the pill is shown with no tasks.
+    const tasksTooltip = () => {
+      const list = tasks()
+      if (list.length === 0) return "Задач в работе нет"
+      return (
+        <div class="lessons-tooltip-list">
+          <For each={list}>
+            {(task) => (
+              <div class="lessons-tooltip-item">
+                <span class="lessons-tooltip-text">{task.title}</span>
+              </div>
+            )}
+          </For>
+        </div>
+      )
+    }
+
+    // The lesson menu holds lesson rows and the Apply action only. No group
+    // heading: the trigger already names the menu and the header pill shows the
+    // count, so a "lessons" heading inside the list is redundant.
+    const menuItems = (list: readonly Candidate[], isBusy: boolean) => {
+      const rows = list.map((candidate) => ({
         label: candidate.date ? `[${candidate.date}] ${candidate.description}` : candidate.description,
         keys: [candidate.project],
         disabled: true,
         onSelect: () => {},
       }))
-      const taskRows = taskList.map((task) => ({
-        label: task.date ? `[${task.date}] ${task.description}` : task.description,
-        keys: [task.project],
-        disabled: true,
-        onSelect: () => {},
-      }))
-      const entries = [
-        ...(lessonRows.length > 0 ? [{ type: "group" as const, label: "lessons", items: lessonRows }] : []),
-        ...(taskRows.length > 0 ? [{ type: "group" as const, label: "todos", items: taskRows }] : []),
-      ]
       return [
-        ...entries,
+        ...rows,
         { type: "separator" as const },
         { label: "Применить", disabled: isBusy, onSelect: () => void apply() },
       ]
@@ -164,7 +228,16 @@ export default Plugin.define({
         <Show when={candidates().length > 0 || tasks().length > 0}>
           <div class="lessons-header">
             <Show when={tasks().length > 0}>
-              <span class="lessons-header-count">{todosLabel(tasks().length)}</span>
+              <ctx.ui.Tooltip value={tasksTooltip()} placement="bottom">
+                <div class="lessons-header-menu">
+                  <ctx.ui.Menu
+                    label={inProgressLabel(tasks().length)}
+                    trigger="button"
+                    placement="bottom-start"
+                    items={taskRows(tasks())}
+                  />
+                </div>
+              </ctx.ui.Tooltip>
             </Show>
             <Show when={candidates().length > 0}>
               <ctx.ui.Tooltip value="Кандидаты правил" placement="bottom">
@@ -175,7 +248,7 @@ export default Plugin.define({
                   <ctx.ui.Menu
                     label={label(candidates().length)}
                     trigger="button"
-                    items={menuItems(candidates(), tasks(), busy())}
+                    items={menuItems(candidates(), busy())}
                   />
                 </div>
               </ctx.ui.Tooltip>

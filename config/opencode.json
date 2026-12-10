@@ -211,6 +211,21 @@
           "effect": "deny"
         },
         {
+          "action": "edit",
+          "resource": "**/*.md",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/README",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/rules/lessons.candidates.md",
+          "effect": "allow"
+        },
+        {
           "action": "shell",
           "resource": "rm *",
           "effect": "deny"
@@ -228,6 +243,26 @@
         {
           "action": "shell",
           "resource": "reboot*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "vite *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "tsc *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "node --test*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npx *",
           "effect": "deny"
         },
         {
@@ -372,13 +407,13 @@
       "browse": {
         "type": "local",
         "command": [
-          "$HOME/.local/bin/browse.exe",
+          "{env:USERPROFILE}/.local/bin/browse.exe",
           "mcp"
         ],
         "environment": {
           "OPENCODE_BROWSER_RUNTIME": "auto-update"
         },
-        "cwd": "$HOME",
+        "cwd": "{env:USERPROFILE}",
         "pool": true
       },
       "playwright": {
