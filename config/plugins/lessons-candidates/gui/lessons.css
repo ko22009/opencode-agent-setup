@@ -102,6 +102,31 @@
   border-top: 1px solid var(--v2-border-border-muted);
 }
 
+/* The header row holds the todos pill on the left and the lessons menu on the
+   right; both use the same ghost-muted metric so they line up. */
+.lessons-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Todos is a plain count pill, not a menu: it mirrors the lessons trigger's
+   font and box so the two read as one pair. */
+.lessons-header-count {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-family: var(--v2-font-family-sans);
+  font-size: 13px;
+  font-weight: 440;
+  line-height: 20px;
+  letter-spacing: -0.04px;
+  font-variant-numeric: tabular-nums;
+  color: var(--v2-text-text-faint);
+}
+
 /* Keep the progress circle to the left of the label without shifting the
    header when it appears. */
 .lessons-header-menu {

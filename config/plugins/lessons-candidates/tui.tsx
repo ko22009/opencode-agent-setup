@@ -107,17 +107,18 @@ export default Plugin.define({
         await context.ui.dialog.select({
           title: `Кандидаты уроков: ${list.length}`,
           options: [
-            // Todos are a separate area named `todos`, shown first (before the
-            // lessons rows); they never join the lessons rows and are not counted.
+            // Lessons first, then todos; each is its own category so a task
+            // never shows under the lessons heading and vice versa.
+            ...list.map((candidate, index) => ({
+              title: candidate.title,
+              value: `candidate:${index}`,
+              category: "lessons",
+            })),
             ...taskList.map((task, index) => ({
               title: task.date ? `[${task.date}] ${task.description}` : task.description,
               value: `task:${index}`,
               category: "todos",
               disabled: true,
-            })),
-            ...list.map((candidate, index) => ({
-              title: candidate.title,
-              value: `candidate:${index}`,
             })),
           ],
           actions: [

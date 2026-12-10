@@ -13,6 +13,10 @@ const POLL_MS = 3000
 // of this text in the header and shows only while Apply runs.
 const label = (count: number) => `${count === 1 ? "lesson" : "lessons"} ${count}`
 
+// The todos count is a plain pill: it only reflects background tasks and never
+// mixes with the lessons count.
+const todosLabel = (count: number) => `todos ${count}`
+
 export default Plugin.define({
   setup(ctx) {
     const [candidates, setCandidates] = createSignal<readonly Candidate[]>([])
@@ -125,31 +129,26 @@ export default Plugin.define({
     }
 
     const menuItems = (list: readonly Candidate[], taskList: readonly Task[], isBusy: boolean) => {
-      const rows = list.flatMap((candidate, index) => [
-        ...(index > 0 ? [{ type: "separator" as const }] : []),
-        {
-          label: candidate.date ? `[${candidate.date}] ${candidate.description}` : candidate.description,
-          keys: [candidate.project],
-          disabled: true,
-          onSelect: () => {},
-        },
-      ])
-      // Todos are a separate area named `todos`, shown first (left of the
-      // lessons rows); they never join the lessons rows and are not counted.
+      // Lessons first, then todos: each is its own group with its own count, so
+      // a task never appears under the lessons heading and vice versa.
+      const lessonRows = list.map((candidate) => ({
+        label: candidate.date ? `[${candidate.date}] ${candidate.description}` : candidate.description,
+        keys: [candidate.project],
+        disabled: true,
+        onSelect: () => {},
+      }))
       const taskRows = taskList.map((task) => ({
         label: task.date ? `[${task.date}] ${task.description}` : task.description,
         keys: [task.project],
         disabled: true,
         onSelect: () => {},
       }))
+      const entries = [
+        ...(lessonRows.length > 0 ? [{ type: "group" as const, label: "lessons", items: lessonRows }] : []),
+        ...(taskRows.length > 0 ? [{ type: "group" as const, label: "todos", items: taskRows }] : []),
+      ]
       return [
-        ...(taskRows.length > 0
-          ? [
-              { type: "group" as const, label: "todos", items: taskRows },
-              { type: "separator" as const },
-            ]
-          : []),
-        ...rows,
+        ...entries,
         { type: "separator" as const },
         { label: "Применить", disabled: isBusy, onSelect: () => void apply() },
       ]
@@ -163,18 +162,25 @@ export default Plugin.define({
       at: "session.header" as const,
       render: () => (
         <Show when={candidates().length > 0 || tasks().length > 0}>
-          <ctx.ui.Tooltip value="Кандидаты правил" placement="bottom">
-            <div class="lessons-header-menu">
-              <Show when={processing()}>
-                <ctx.ui.Loader size="small" />
-              </Show>
-              <ctx.ui.Menu
-                label={label(candidates().length)}
-                trigger="button"
-                items={menuItems(candidates(), tasks(), busy())}
-              />
-            </div>
-          </ctx.ui.Tooltip>
+          <div class="lessons-header">
+            <Show when={tasks().length > 0}>
+              <span class="lessons-header-count">{todosLabel(tasks().length)}</span>
+            </Show>
+            <Show when={candidates().length > 0}>
+              <ctx.ui.Tooltip value="Кандидаты правил" placement="bottom">
+                <div class="lessons-header-menu">
+                  <Show when={processing()}>
+                    <ctx.ui.Loader size="small" />
+                  </Show>
+                  <ctx.ui.Menu
+                    label={label(candidates().length)}
+                    trigger="button"
+                    items={menuItems(candidates(), tasks(), busy())}
+                  />
+                </div>
+              </ctx.ui.Tooltip>
+            </Show>
+          </div>
         </Show>
       ),
     })
