@@ -20,6 +20,21 @@
 
 ## Кандидаты
 
+### 2026-12-10 — default-deny скиллов оркестратору
+
+- Проект: глобальные правила агентов
+- Факт: 2026-12-10 владелец подтвердил жёсткое правило: оркестратор не грузит никакие скиллы, включая будущие. В `opencode.json` (`agents.orchestrator.permissions`) два точечных deny `brainstorming`/`find-skills` заменены одним последним элементом `{ "action": "skill", "resource": "*", "effect": "deny" }`; глобальный `skill * allow` не тронут. `AGENTS.md` (Модели, Цикл) и `rules/agents-workflow.md` переформулированы: скиллы не грузит, по триггеру передаёт профильной роли.
+- Причина: точечные deny не закрывали новые скиллы; default-deny гарантирует, что права оркестратора не расширяются незаметно.
+- Доказательство: этот диалог (наряд оркестратора 2026-12-10), живой `opencode api get /api/agent` (последний skill-элемент `*` deny) и `POST /api/session/{id}/permission` (agent-tuning/project-rules/context7-research → deny).
+- Область: global
+
+### 2026-12-10 — brainstorming и find-skills закреплены за analyst
+
+- Проект: глобальные правила агентов
+- Факт: 2026-12-10 оркестратор ошибочно загрузил скиллы `brainstorming` и `find-skills`; указание владельца — грузит `analyst`, оркестратор не грузит. В `opencode.json` оркестратору добавлены deny `brainstorming`/`find-skills` (общий `skill * allow` сохранён), в `agents/analyst.md` — allow для обоих; `AGENTS.md` (Цикл, Модели) и `rules/agents-workflow.md` уточняют передачу профильной роли.
+- Доказательство: этот диалог (наряд оркестратора 2026-12-10), живой `opencode api get /api/agent`.
+- Область: global
+
 ### 2026-12-10 — analyst переведён на deepseek-v4.1-flash#low
 
 - Проект: глобальные правила агентов

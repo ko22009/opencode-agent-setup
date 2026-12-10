@@ -303,6 +303,11 @@
           "action": "shell",
           "resource": "python -B -X utf8 scripts/check-all.py*",
           "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "*",
+          "effect": "deny"
         }
       ]
     },
