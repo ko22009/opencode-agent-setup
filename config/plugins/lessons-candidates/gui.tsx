@@ -1,7 +1,7 @@
 import { Plugin, Slot, Command, Style } from "@opencode/plugin/gui"
 import { For, Show, createSignal, onCleanup } from "solid-js"
 import type { Candidate } from "./parser.ts"
-import { shellTasks, type ActiveTask } from "./shared.ts"
+import { hasProcessingTask, shellTasks, type ActiveTask } from "./shared.ts"
 import { LessonsRpc } from "./rpc.ts"
 import { LessonsDialog } from "./gui/lessons-dialog.tsx"
 import css from "./gui/lessons.css?inline"
@@ -11,7 +11,8 @@ import css from "./gui/lessons.css?inline"
 const POLL_MS = 3000
 
 // Count to the right of the word, no flag glyph. The spinner sits to the left
-// of this text in the header and shows only while Apply runs.
+// of this text in the header and lives while the lessons processing session is
+// active, not only for the duration of the Apply call.
 const label = (count: number) => `${count === 1 ? "lesson" : "lessons"} ${count}`
 
 // The in-progress trigger opens its own task-only popover and never mixes with
@@ -28,6 +29,9 @@ export default Plugin.define({
     // True only while the Apply call runs, so the header spinner starts on the
     // click itself and not only on the next session poll.
     const [processing, setProcessing] = createSignal(false)
+    // The Apply RPC returns before the created session finishes its work, so the
+    // spinner stays on while either the call runs or that session is still active.
+    const processingActive = () => processing() || hasProcessingTask(tasks())
     let applying = false
 
     // In-progress rows come from two sources: running sessions (session.active()
@@ -141,7 +145,9 @@ export default Plugin.define({
         }
         const { sessionID } = await ctx.client.rpc(LessonsRpc).apply({ sessionID: session.id })
         ctx.toast.show({ title: "Сессия обработки кандидатов создана", description: sessionID, variant: "success" })
-        void refresh()
+        // Refresh before clearing `processing` so the spinner never blinks off
+        // between the RPC return and the first task poll.
+        await refresh()
       } catch (error) {
         ctx.toast.show({
           title: "Не удалось применить",
@@ -239,17 +245,19 @@ export default Plugin.define({
                 </div>
               </ctx.ui.Tooltip>
             </Show>
-            <Show when={candidates().length > 0}>
+            <Show when={candidates().length > 0 || processingActive()}>
               <ctx.ui.Tooltip value="Кандидаты правил" placement="bottom">
                 <div class="lessons-header-menu">
-                  <Show when={processing()}>
+                  <Show when={processingActive()}>
                     <ctx.ui.Loader size="small" />
                   </Show>
-                  <ctx.ui.Menu
-                    label={label(candidates().length)}
-                    trigger="button"
-                    items={menuItems(candidates(), busy())}
-                  />
+                  <Show when={candidates().length > 0}>
+                    <ctx.ui.Menu
+                      label={label(candidates().length)}
+                      trigger="button"
+                      items={menuItems(candidates(), busy())}
+                    />
+                  </Show>
                 </div>
               </ctx.ui.Tooltip>
             </Show>

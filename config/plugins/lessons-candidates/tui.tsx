@@ -2,7 +2,7 @@ import { Plugin } from "@opencode/plugin/tui"
 import { Show, createEffect, createSignal, onCleanup } from "solid-js"
 import { unwatchFile, watchFile } from "node:fs"
 import type { Candidate } from "./parser.ts"
-import { APPLY_PROMPT, SESSION_TITLE, shellTasks, type ActiveTask } from "./shared.ts"
+import { APPLY_PROMPT, SESSION_TITLE, hasProcessingTask, shellTasks, type ActiveTask } from "./shared.ts"
 import { RULES_FILE, readCandidates } from "./queue.ts"
 
 export default Plugin.define({
@@ -13,6 +13,9 @@ export default Plugin.define({
     // explain why Apply stays blocked while the user is inside an active session.
     const [tasks, setTasks] = createSignal<readonly ActiveTask[]>([])
     const [processing, setProcessing] = createSignal(false)
+    // Apply only creates the session; keep the indicator running while that
+    // session still works, not just during the call.
+    const processingActive = () => processing() || hasProcessingTask(tasks())
     const refresh = () => {
       const next = readCandidates()
       setCandidates(next)
@@ -113,6 +116,9 @@ export default Plugin.define({
         context.ui.dialog.clear()
         context.ui.router.navigate({ type: "session", sessionID })
         context.ui.toast.show({ message: "Сессия обработки кандидатов создана", variant: "success" })
+        // Fill the task list before clearing `processing` so the indicator does
+        // not flicker off until the next poll.
+        await refreshTasks()
       } catch (error) {
         if (sessionID) {
           try {
@@ -214,7 +220,7 @@ export default Plugin.define({
               />
             </Show>
             <Show when={candidates().length > 0}>
-              <Indicator count={() => candidates().length} processing={processing} fg={warning} onOpen={() => void openDialog()} />
+              <Indicator count={() => candidates().length} processing={processingActive} fg={warning} onOpen={() => void openDialog()} />
             </Show>
           </box>
         </Show>
@@ -252,7 +258,7 @@ function Indicator(props: {
 }) {
   let pressed = false
   // OpenTUI has no loader component, so a short braille cycle stands in for the
-  // GUI spinner. It runs only while Apply is processing.
+  // GUI spinner. It runs while the lessons processing session is active.
   const frames = ["◐", "◓", "◑", "◒"]
   const [frame, setFrame] = createSignal(0)
   createEffect(() => {
