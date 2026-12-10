@@ -57,6 +57,78 @@ export function isGitCommitAll(command: string): boolean {
   return false
 }
 
+// Commit options that consume the following token as their value. Optional-value
+// flags (-S/--gpg-sign, -u/--untracked-files) are deliberately absent: git
+// requires their value attached, so a following bare token is a pathspec.
+const COMMIT_VALUE_FLAGS = new Set([
+  "-m", "--message", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message",
+  "--fixup", "--squash", "--author", "--date", "--cleanup", "--pathspec-from-file",
+  "-t", "--template", "--trailer",
+])
+
+// Redirection operators: tokens after them are I/O targets, not pathspecs.
+const REDIRECT_TOKENS = new Set(["<", ">", ">>", "<<", "1>", "2>", "2>>", "&>", "&>>"])
+
+/** Tokens of one command segment; quotes bind words together and are stripped,
+ * so `-m "two words"` stays one flag plus one value token. */
+export function shellTokens(segment: string): string[] {
+  const tokens: string[] = []
+  let current = ""
+  let quote: string | undefined
+  for (const ch of segment) {
+    if (quote) {
+      if (ch === quote) quote = undefined
+      else current += ch
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch
+      continue
+    }
+    if (/\s/.test(ch)) {
+      if (current) tokens.push(current)
+      current = ""
+      continue
+    }
+    current += ch
+  }
+  if (current) tokens.push(current)
+  return tokens
+}
+
+/** Pathspec tokens of every `git commit` in the command. `git commit <paths>`
+ * stages files directly and bypasses the index journal the gate checks; such
+ * commits must stage through `git add` first. */
+export function commitPathspecs(command: string): string[] {
+  const found: string[] = []
+  for (const raw of command.split(SEGMENTS)) {
+    const tokens = shellTokens(raw)
+    const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
+    if (at === -1) continue
+    let i = at + 1
+    while (i < tokens.length && tokens[i].startsWith("-")) {
+      i += VALUE_FLAGS.has(tokens[i]) ? 2 : 1
+    }
+    if (tokens[i] !== "commit") continue
+    let j = i + 1
+    while (j < tokens.length) {
+      const t = tokens[j]
+      if (t === "--") {
+        found.push(...tokens.slice(j + 1))
+        break
+      }
+      if (REDIRECT_TOKENS.has(t)) break
+      if (t.startsWith("-")) {
+        j += COMMIT_VALUE_FLAGS.has(t) ? 2 : 1
+        continue
+      }
+      found.push(t)
+      j += 1
+    }
+  }
+  return found
+}
+
 /** True when the same command stages (`git add`) before committing, so the
  * pre-commit index is stale: boundary and eol checks cannot see what add
  * stages mid-call. Such chains must be split into separate calls. */
@@ -200,10 +272,11 @@ export async function commitGateIssues(dir: string, touched: ReadonlySet<string>
   }
 
   // 2. Index boundaries: only files this session edited or added may be staged.
-  if (touched.size > 0) {
-    const foreign = files.filter((f) => !touched.has(fileKey(toplevel, f)))
-    if (foreign.length) issues.push(`в индексе файлы вне правок и git add этой сессии: ${foreign.join(", ")}`)
-  }
+  // An empty journal is not a pass: it means the session staged nothing, so
+  // every staged file is foreign (the owner, another session, or an earlier
+  // run) and committing it silently is what this check exists to prevent.
+  const foreign = files.filter((f) => !touched.has(fileKey(toplevel, f)))
+  if (foreign.length) issues.push(`в индексе файлы вне правок и git add этой сессии: ${foreign.join(", ")}; добавьте свои через git add`)
 
   // 3. Project review script, only when it exists (lazytv-style gate).
   const script = join(toplevel, "tools", "check-review-input.ps1")

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
   commitGateIssues,
+  commitPathspecs,
   fileKey,
   gitSubcommands,
   isGitAddCommand,
@@ -125,11 +126,33 @@ test("gate blocks foreign staged files and allows journal-covered ones", async (
     const issues = await commitGateIssues(dir, new Set([fileKey(dir, "mine.txt")]))
     assert.ok(issues.some((i) => i.includes("foreign.txt") && i.includes("вне правок")), JSON.stringify(issues))
     assert.ok(!issues.some((i) => i.includes("mine.txt")))
-    // Empty journal means "unknown", never a block.
-    assert.ok(!(await commitGateIssues(dir, new Set())).some((i) => i.includes("вне правок")))
+    // An empty journal is not a pass: the session staged nothing, so every
+    // staged file is foreign and the commit is blocked.
+    assert.ok(
+      (await commitGateIssues(dir, new Set())).some((i) => i.includes("вне правок")),
+      "empty journal must block staged files",
+    )
   } finally {
     cleanup()
   }
+})
+
+test("detects commit pathspecs that bypass the index journal", () => {
+  assert.deepEqual(commitPathspecs("git commit -m x file.txt"), ["file.txt"])
+  assert.deepEqual(commitPathspecs("git commit -m x -- file1 file2"), ["file1", "file2"])
+  // Packed -a is blocked by isGitCommitAll anyway; the walk stays conservative.
+  assert.deepEqual(commitPathspecs("git commit -am x"), ["x"])
+})
+
+test("quoted messages, redirects and flag values are not pathspecs", () => {
+  assert.deepEqual(commitPathspecs('git commit -m "fix two words"'), [])
+  assert.deepEqual(commitPathspecs("git commit -m 'a | b' -m body"), [])
+  assert.deepEqual(commitPathspecs("git commit -m x > build.log"), [])
+  assert.deepEqual(commitPathspecs("git commit --trailer 'Sign: x' -m y"), [])
+  assert.deepEqual(commitPathspecs("git commit --amend --no-edit"), [])
+  assert.deepEqual(commitPathspecs("git commit"), [])
+  assert.deepEqual(commitPathspecs("git -C sub commit -m x"), [])
+  assert.deepEqual(commitPathspecs("git log --oneline -5"), [])
 })
 
 test("detects add-before-commit chains in one command", () => {

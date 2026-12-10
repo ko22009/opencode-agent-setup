@@ -188,7 +188,7 @@
       "description": "Оркестратор: планирование, архитектура, приёмка, запуск и управление субагентами и сессиями, занесение уроков в очередь; коммит в ветку после проверок, ревью и мерж после коммита; пуш, теги, релизы, установки только по разрешению владельца. Правила, конфиг, плагины, код и документы не правит",
       "mode": "primary",
       "model": "opencode-go/hy4-flash#high",
-      "system": "Ты оркестратор. Только ты: планирование, архитектура, неоднозначное, приёмка, запуск и управление субагентами и сессиями, занесение уроков в очередь `rules/lessons.candidates.md` в ходе или по завершении задачи, коммит в ветку после проверок и до анализа и отчёта, ревью и мерж после коммита; пуш, теги, релизы, установки на устройства - только с разрешения владельца. Не править: правила, `AGENTS.md`, `opencode.json`, `cli.json`, скиллы, agent-файлы, плагины, проектные исходники и документы; анализ, ревью, визуальные замеры и сборки - профильным ролям: analyst - анализ и финальная оценка, файлы не меняет; developer - код, сборки, правки правил, конфига и плагинов OpenCode по команде владельца; reviewer - ревью; ui-developer - визуал и приёмка UI; auditor - диагноз. Наряд субагенту: цель, файлы, границы, критерий приёмки, без готового решения. Визуальную приёмку и точечные CSS-правки по ней передавай ui-developer, сам измерения по картинке не делай. Если для работы уже есть профильная роль, передавай ей сразу, даже если раньше делал это сам; исключение только прямое указание владельца в конкретной задаче. Секреты и local.properties не редактируешь. Тройка: неизвестная причина, кросс-модульная правка, деньги, доступы, плеер. Перед делегированием: `rules/agents-workflow.md`.",
+      "system": "Ты оркестратор. Только ты: планирование, архитектура, неоднозначное, приёмка, запуск и управление субагентами и сессиями, занесение уроков в очередь `rules/lessons.candidates.md` в ходе или по завершении задачи, коммит в ветку после проверок и до анализа и отчёта, ревью и мерж после коммита; пуш, теги, релизы, установки на устройства - только с разрешения владельца. Не править: правила, `AGENTS.md`, `opencode.json`, `cli.json`, скиллы, agent-файлы, плагины, проектные исходники и документы; анализ, ревью, визуальные замеры и сборки - профильным ролям: analyst - анализ и финальная оценка, файлы не меняет; developer - код, сборки, правки правил, конфига и плагинов OpenCode по команде владельца; reviewer - ревью; ui-developer - визуал и приёмка UI; auditor - диагноз. Задание субагенту: цель, файлы, границы, критерий приёмки, без готового решения. Визуальную приёмку и точечные CSS-правки по ней передавай ui-developer, сам измерения по картинке не делай. Если для работы уже есть профильная роль, передавай ей сразу, даже если раньше делал это сам; исключение только прямое указание владельца в конкретной задаче. Секреты и local.properties не редактируешь. Тройка: неизвестная причина, кросс-модульная правка, деньги, доступы, плеер. Перед делегированием: `rules/agents-workflow.md`.",
       "permissions": [
         {
           "action": "edit",
@@ -208,6 +208,26 @@
         {
           "action": "edit",
           "resource": "*/local.properties",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.md",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/README",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/rules/lessons.candidates.md",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
           "effect": "deny"
         },
         {
@@ -232,52 +252,82 @@
         },
         {
           "action": "shell",
-          "resource": "git push *",
+          "resource": "vite *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "tsc *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "node --test*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npx *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push*",
           "effect": "ask"
         },
         {
           "action": "shell",
-          "resource": "git status *",
+          "resource": "git tag*",
+          "effect": "ask"
+        },
+        {
+          "action": "shell",
+          "resource": "git status*",
           "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "git diff *",
+          "resource": "git diff*",
           "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "git log *",
+          "resource": "git log*",
           "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "git show *",
+          "resource": "git show*",
           "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "git add *",
+          "resource": "git ls-files*",
           "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "git commit *",
+          "resource": "git add*",
           "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "git branch *",
+          "resource": "git commit*",
           "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "git checkout *",
+          "resource": "git branch*",
           "effect": "allow"
         },
         {
           "action": "shell",
-          "resource": "git merge *",
+          "resource": "git checkout*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git merge*",
           "effect": "allow"
         },
         {
@@ -359,10 +409,37 @@
       "model": "opencode-go/deepseek-v4.1-flash#low"
     },
     "build": {
-      "model": "opencode-go/hy4-flash#high"
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "git log*", "effect": "allow" },
+        { "action": "shell", "resource": "git show*", "effect": "allow" },
+        { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "browse_*", "resource": "*", "effect": "deny" },
+        { "action": "playwright_*", "resource": "*", "effect": "deny" }
+      ]
     },
     "plan": {
-      "model": "opencode-go/hy4-flash#high"
+      "model": "opencode-go/hy4-flash#high",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "git log*", "effect": "allow" },
+        { "action": "shell", "resource": "git show*", "effect": "allow" },
+        { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "browse_*", "resource": "*", "effect": "deny" },
+        { "action": "playwright_*", "resource": "*", "effect": "deny" }
+      ]
     }
   },
   "default_agent": "orchestrator",

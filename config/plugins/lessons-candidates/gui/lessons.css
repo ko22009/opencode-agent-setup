@@ -102,8 +102,16 @@
   border-top: 1px solid var(--v2-border-border-muted);
 }
 
-/* Keep the progress circle to the left of the label without shifting the
-   header when it appears. */
+/* The header row holds the todos trigger on the left and the lessons menu on
+   the right; both use the same ghost-muted metric so they line up. */
+.lessons-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Both triggers reuse this wrapper so the todos pill and the lessons trigger
+   keep the same font and box. */
 .lessons-header-menu {
   display: inline-flex;
   align-items: center;
@@ -151,4 +159,30 @@
 
 .lessons-header-menu button[data-component="button-v2"][data-expanded] [data-slot="icon-svg"] {
   color: var(--v2-icon-icon-base);
+}
+
+/* Hover tooltip for the todos pill: the in-progress rows stack like the dialog
+   rows so a task's date badge and text stay aligned. */
+.lessons-tooltip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+}
+
+.lessons-tooltip-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lessons-tooltip-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 20px;
 }

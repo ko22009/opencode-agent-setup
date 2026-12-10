@@ -3,12 +3,14 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { parseCandidates, type Candidate } from "./parser.ts"
 
-export const RULES_FILE = (() => {
+const RULES_DIR = (() => {
   const base = process.env.XDG_CONFIG_HOME
     ? join(process.env.XDG_CONFIG_HOME, "opencode")
     : join(homedir(), ".config", "opencode")
-  return join(base, "rules", "lessons.candidates.md")
+  return join(base, "rules")
 })()
+
+export const RULES_FILE = join(RULES_DIR, "lessons.candidates.md")
 
 export function readCandidates(): Candidate[] {
   try {

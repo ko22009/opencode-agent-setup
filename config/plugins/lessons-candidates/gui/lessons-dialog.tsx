@@ -1,27 +1,15 @@
-import { For, createSignal, onCleanup } from "solid-js"
+import { For } from "solid-js"
 import { usePlugin, type DialogHandle } from "@opencode/plugin/gui"
 import type { Candidate } from "../parser.ts"
 
 export function LessonsDialog(props: {
   candidates: readonly Candidate[]
+  // Shared with the parent poll; the dialog no longer runs its own interval.
+  busy: () => boolean
   onApply: () => void
   dialog: DialogHandle
 }) {
   const ctx = usePlugin()
-  const [busy, setBusy] = createSignal(false)
-
-  const checkBusy = async () => {
-    try {
-      const raw = (await ctx.client.session.active()) as unknown
-      const active = (raw as { data?: Record<string, unknown> })?.data ?? (raw as Record<string, unknown>)
-      setBusy(active ? Object.keys(active).length > 0 : false)
-    } catch {
-      // Keep the last known state while the server is unreachable.
-    }
-  }
-  void checkBusy()
-  const timer = setInterval(() => void checkBusy(), 3000)
-  onCleanup(() => clearInterval(timer))
 
   return (
     <ctx.ui.Dialog
@@ -31,7 +19,7 @@ export function LessonsDialog(props: {
         <div class="lessons-candidate-footer">
           <ctx.ui.Button
             variant="contrast"
-            disabled={busy()}
+            disabled={props.busy()}
             onClick={() => {
               props.dialog.close()
               props.onApply()

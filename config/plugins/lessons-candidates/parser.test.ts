@@ -141,3 +141,24 @@ test("returns an empty list for malformed or empty input", () => {
   assert.deepEqual(parseCandidates("```not markdown"), [])
   assert.deepEqual(parseCandidates("## Кандидаты\n\n### YYYY-MM-DD — шаблон"), [])
 })
+
+test("does not fall back to headings inside a tasks section", () => {
+  const content = ["## Задачи", "### 2026-12-10 — a background task"].join("\n")
+  assert.deepEqual(
+    parseCandidates(content).map((item) => item.title),
+    [],
+  )
+})
+
+test("does not count hypotheses and owner-clarification sections as candidates", () => {
+  const content = [
+    "## Гипотезы",
+    "### 2026-12-09 — стенд перед заменой роли",
+    "## На уточнение владельца",
+    "### 2026-12-08 — вопрос владельцу",
+  ].join("\n")
+  assert.deepEqual(
+    parseCandidates(content).map((item) => item.title),
+    [],
+  )
+})

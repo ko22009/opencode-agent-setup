@@ -13,7 +13,15 @@ export type Candidate = {
 
 const MAX_TITLE = 160
 
-const EXCLUDED_SECTION = /(обработано|архив|processed|формат|шаблон|template|example)/i
+// Hypotheses and owner-clarification sections hold open questions, not lesson
+// candidates: without them in the list a lost `## Кандидаты` header would leak
+// those entries into the fallback count.
+const EXCLUDED_SECTION = /(обработано|архив|processed|формат|шаблон|template|example|гипотез|уточнени)/i
+
+// Background task lists live in a separate file (in-progress.md), but the
+// lessons queue may still carry a historical `## Задачи` section. Tasks are not
+// lesson candidates, so a task section never feeds the candidate fallback.
+const TASK_SECTION = /(^|\s)(задач\w*|tasks?\b|in-progress)/i
 
 type Entry = {
   title: string
@@ -39,6 +47,10 @@ function isCandidateSection(name: string): boolean {
 
 function isExcludedSection(name: string): boolean {
   return EXCLUDED_SECTION.test(name)
+}
+
+function isTaskSection(name: string): boolean {
+  return TASK_SECTION.test(name)
 }
 
 function parseHeading(line: string): { level: number; title: string } | undefined {
@@ -77,6 +89,17 @@ function isoOf(entry: Entry): string | null {
   return match ? match[1] : null
 }
 
+// Newest first. ISO YYYY-MM-DD sorts lexicographically; entries without a date
+// keep their relative order at the end.
+function compareByIso(a: Entry, b: Entry): number {
+  const ai = isoOf(a)
+  const bi = isoOf(b)
+  if (ai && bi) return ai < bi ? 1 : ai > bi ? -1 : 0
+  if (ai) return -1
+  if (bi) return 1
+  return 0
+}
+
 function toCandidate(entry: Entry): Candidate {
   const heading = /^(\d{4}-\d{2}-\d{2})\s*[—–-]\s*(.+)$/.exec(entry.title)
   const date = heading ? formatDate(heading[1]) : null
@@ -113,7 +136,7 @@ export function parseCandidates(markdown: string): Candidate[] {
         const entry: Entry = { title: heading.title, project: "global" }
         currentEntry = entry
         if (inCandidates) sectionHeadings.push(entry)
-        else if (!isExcludedSection(currentSection)) fallbackHeadings.push(entry)
+        else if (!isExcludedSection(currentSection) && !isTaskSection(currentSection)) fallbackHeadings.push(entry)
       }
       continue
     }
@@ -142,14 +165,7 @@ export function parseCandidates(markdown: string): Candidate[] {
       : bullets
   // Newest first. ISO YYYY-MM-DD sorts lexicographically; entries without a
   // date keep their relative order at the end.
-  const ordered = [...chosen].sort((a, b) => {
-    const ai = isoOf(a)
-    const bi = isoOf(b)
-    if (ai && bi) return ai < bi ? 1 : ai > bi ? -1 : 0
-    if (ai) return -1
-    if (bi) return 1
-    return 0
-  })
+  const ordered = [...chosen].sort(compareByIso)
   const seen = new Set<string>()
   const result: Candidate[] = []
   for (const entry of ordered) {
