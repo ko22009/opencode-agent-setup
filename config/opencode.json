@@ -432,35 +432,14 @@
       "model": "opencode-go/hy4-flash#high",
       "hidden": true,
       "permissions": [
-        { "action": "edit", "resource": "*", "effect": "deny" },
-        { "action": "subagent", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "git status*", "effect": "allow" },
-        { "action": "shell", "resource": "git diff*", "effect": "allow" },
-        { "action": "shell", "resource": "git log*", "effect": "allow" },
-        { "action": "shell", "resource": "git show*", "effect": "allow" },
-        { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
-        { "action": "skill", "resource": "*", "effect": "deny" },
-        { "action": "browse_*", "resource": "*", "effect": "deny" },
-        { "action": "playwright_*", "resource": "*", "effect": "deny" }
+        { "action": "*", "resource": "*", "effect": "deny" }
       ]
     },
     "plan": {
       "model": "opencode-go/hy4-flash#high",
       "hidden": true,
       "permissions": [
-        { "action": "edit", "resource": "*", "effect": "deny" },
-        { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" },
-        { "action": "subagent", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "git status*", "effect": "allow" },
-        { "action": "shell", "resource": "git diff*", "effect": "allow" },
-        { "action": "shell", "resource": "git log*", "effect": "allow" },
-        { "action": "shell", "resource": "git show*", "effect": "allow" },
-        { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
-        { "action": "skill", "resource": "*", "effect": "deny" },
-        { "action": "browse_*", "resource": "*", "effect": "deny" },
-        { "action": "playwright_*", "resource": "*", "effect": "deny" }
+        { "action": "*", "resource": "*", "effect": "deny" }
       ]
     }
   },
