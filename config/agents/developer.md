@@ -89,6 +89,12 @@ permissions:
     resource: "copy-editing"
     effect: allow
   - action: skill
+    resource: "backend-reliable"
+    effect: allow
+  - action: skill
+    resource: "web-seo-perf"
+    effect: allow
+  - action: skill
     resource: "brainstorming"
     effect: deny
   - action: skill

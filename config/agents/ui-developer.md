@@ -97,6 +97,9 @@ permissions:
   - action: skill
     resource: "copy-editing"
     effect: allow
+  - action: skill
+    resource: "web-seo-perf"
+    effect: allow
   - action: "context7_*"
     resource: "*"
     effect: allow
