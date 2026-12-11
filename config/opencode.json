@@ -542,7 +542,7 @@
       ]
     },
     "compaction": {
-      "model": "opencode-go/hy4-flash#high",
+      "model": "opencode-go/deepseek-v4.1-flash#low",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" }
       ]
