@@ -356,11 +356,6 @@
           "effect": "allow"
         },
         {
-          "action": "shell",
-          "resource": "rg *",
-          "effect": "allow"
-        },
-        {
           "action": "skill",
           "resource": "*",
           "effect": "deny"
@@ -468,6 +463,51 @@
         {
           "action": "shell",
           "resource": "nc *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add -A*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add --all*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add -u*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add -U*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add .",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add :*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git checkout --*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git checkout .*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git checkout -f*",
           "effect": "deny"
         }
       ]
