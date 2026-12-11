@@ -361,21 +361,6 @@
           "effect": "allow"
         },
         {
-          "action": "shell",
-          "resource": "curl *",
-          "effect": "ask"
-        },
-        {
-          "action": "shell",
-          "resource": "ssh *",
-          "effect": "ask"
-        },
-        {
-          "action": "shell",
-          "resource": "ping *",
-          "effect": "allow"
-        },
-        {
           "action": "skill",
           "resource": "*",
           "effect": "deny"
@@ -423,6 +408,66 @@
         {
           "action": "external_directory",
           "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "ssh *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "scp *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "sftp *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "curl *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "wget *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "ping *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "tracert *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "traceroute *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "nslookup *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "dig *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "telnet *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "nc *",
           "effect": "deny"
         }
       ]
