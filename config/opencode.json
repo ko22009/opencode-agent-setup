@@ -187,37 +187,42 @@
       "permissions": [
         {
           "action": "edit",
-          "resource": "*.env",
-          "effect": "deny"
-        },
-        {
-          "action": "edit",
-          "resource": "*.env.*",
-          "effect": "deny"
-        },
-        {
-          "action": "edit",
-          "resource": "local.properties",
-          "effect": "deny"
-        },
-        {
-          "action": "edit",
-          "resource": "*/local.properties",
-          "effect": "deny"
-        },
-        {
-          "action": "edit",
-          "resource": "**/*.md",
-          "effect": "deny"
-        },
-        {
-          "action": "edit",
-          "resource": "**/README",
+          "resource": "*",
           "effect": "deny"
         },
         {
           "action": "edit",
           "resource": "**/rules/lessons.candidates.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "**/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "**/*.txt",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "**/*.log",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "**/*.json",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "**/*.jsonl",
           "effect": "allow"
         },
         {
