@@ -16,7 +16,7 @@
 
 | Роль | Модель | Что делает | Права коротко |
 |---|---|---|---|
-| `orchestrator` | `hy4-flash#high` | планирует, ставит задания, принимает, коммитит, мержит | не правит код, правила и документы; shell только из allow-списка |
+| `orchestrator` | `deepseek-v4.1-flash#low` | планирует, ставит задания, принимает, коммитит, мержит | не правит код, правила и документы; shell только из allow-списка |
 | `developer` | `deepseek-v4.1-flash#low` | код, сборка, проверки, заголовок коммита | правит и запускает; без commit, push, reset, clean, checkout |
 | `ui-developer` | `deepseek-v4.1-flash#low` | вёрстка, стили, разметка, приёмка UI | как developer; Android-источник чисел - `uiautomator dump` |
 | `analyst` | `deepseek-v4.1-flash#low` | гипотезы, варианты, риски, финальная оценка | только чтение; файлы не меняет |
@@ -31,7 +31,7 @@
 
 ```mermaid
 flowchart TD
-    O["orchestrator<br/>hy4-flash#high"]
+    O["orchestrator<br/>deepseek#low"]
     A["analyst<br/>deepseek#low"]
     D["developer<br/>deepseek#low"]
     U["ui-developer<br/>deepseek#low"]
@@ -66,7 +66,8 @@ flowchart TD
 
 Правила - это список «действие, шаблон, эффект» (`allow`, `ask`, `deny`). Работает **последнее совпавшее правило**, слои идут так: встроенный дефолт агента, права верхнего уровня `opencode.json`, права роли. Поэтому роль может запретить глобально разрешённое и наоборот.
 
-- У `orchestrator` первым shell-правилом `deny *`, дальше явный allow-список: `git status`, `diff`, `log`, `show`, `ls-files`, `add`, `commit`, `branch`, `checkout`, `merge`, `rg`, `ping`, `check-all`. `git push` и `git tag` спрашивают, `curl` и `ssh` тоже. Остальное запрещено.
+- У `orchestrator` первым shell-правилом `deny *`, дальше явный allow-список: `git status`, `diff`, `log`, `show`, `ls-files`, `add`, `commit`, `branch`, `checkout`, `merge`, `rg`, `ping`. `git push` и `git tag` спрашивают, `curl` и `ssh` тоже. Остальное запрещено.
+- Тесты, сборки и визуальные проверки запускают роли (`developer`, `ui-developer`, `reviewer`); оркестратор их сам не запускает и не перезапускает, принимает по артефакту: команда, вывод, код возврата.
 - `edit` закрыт на `*.env`, `local.properties` и все `*.md`, кроме очереди уроков.
 - Шаблоны пишутся без пробела перед `*`: `git status*` матчит и голую команду, `git status *` - нет.
 - `build` и `plan` переведены в read-only: случайное переключение режима не даёт полный доступ. У `plan` осталась своя папка `~/.opencode/plan`.
