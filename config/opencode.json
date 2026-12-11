@@ -295,6 +295,26 @@
         },
         {
           "action": "shell",
+          "resource": "git -C * status*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git -C * diff*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git -C * add*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git -C * commit*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
           "resource": "git branch*",
           "effect": "allow"
         },
@@ -376,6 +396,26 @@
         {
           "action": "external_directory",
           "resource": "**/.config/opencode/**",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "**/projects",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "**/projects/**",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "**/Documents/Проект по умолчанию",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "**/Documents/Проект по умолчанию/**",
           "effect": "allow"
         },
         {
@@ -578,13 +618,13 @@
       "browse": {
         "type": "local",
         "command": [
-          "$HOME/.local/bin/browse.exe",
+          "C:\\Users\\ko2\\.local\\bin\\browse.exe",
           "mcp"
         ],
         "environment": {
           "OPENCODE_BROWSER_RUNTIME": "auto-update"
         },
-        "cwd": "$HOME",
+        "cwd": "C:\\Users\\ko2",
         "pool": true
       },
       "playwright": {
