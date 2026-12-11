@@ -103,7 +103,7 @@ npm run build   # бандл GUI
 - `config/AGENTS.md` - ядро правил агентов.
 - `config/agents/` - роли: `analyst`, `developer`, `reviewer`, `auditor`, `ui-developer`.
 - `config/rules/` - регламенты: настройка моделей и прав, ревью, отчёты, цикл, UI, очередь уроков, `in-progress.md`, `windows.md`.
-- `config/skills/` - agent-tuning, brainstorming, browser-automation, context7-research, opencode-plugin-dev, project-rules, review-bench, rules-candidates, rules-edit, systematic-debugging, test-driven-development.
+- `config/skills/` - agent-tuning, brainstorming, browser-automation, context7-research, frontend-ui, opencode-plugin-dev, project-rules, review-bench, rules-candidates, rules-edit, systematic-debugging, test-driven-development.
 - `config/plugins/lessons-candidates/` - гейт коммита, очередь уроков, пилюли GUI и TUI; `dist/` собран заранее, `npm run check/test/build` для правок.
 - `install.ps1`, `install.sh`, `rollback.ps1`, `rollback.sh`.
 
