@@ -369,6 +369,16 @@
           "effect": "deny"
         },
         {
+          "action": "external_directory",
+          "resource": "**/.config/opencode",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "**/.config/opencode/**",
+          "effect": "allow"
+        },
+        {
           "action": "shell",
           "resource": "ssh *",
           "effect": "deny"
