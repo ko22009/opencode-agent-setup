@@ -410,6 +410,7 @@
     },
     "build": {
       "model": "opencode-go/hy4-flash#high",
+      "hidden": true,
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
@@ -426,6 +427,7 @@
     },
     "plan": {
       "model": "opencode-go/hy4-flash#high",
+      "hidden": true,
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
         { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" },
