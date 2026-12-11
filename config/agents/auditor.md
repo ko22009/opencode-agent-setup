@@ -64,16 +64,13 @@ permissions:
   - action: skill
     resource: "browser-automation"
     effect: deny
-  - action: skill
-    resource: "context7-research"
-    effect: allow
-  - action: skill
-    resource: "systematic-debugging"
-    effect: allow
   - action: "browse_*"
     resource: "*"
     effect: deny
   - action: "playwright_*"
+    resource: "*"
+    effect: deny
+  - action: external_directory
     resource: "*"
     effect: deny
   - action: skill

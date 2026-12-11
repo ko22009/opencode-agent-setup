@@ -50,6 +50,15 @@ permissions:
     resource: "powershell *git push*"
     effect: deny
   - action: shell
+    resource: "git tag*"
+    effect: deny
+  - action: shell
+    resource: "git merge*"
+    effect: deny
+  - action: shell
+    resource: "git branch -D*"
+    effect: deny
+  - action: shell
     resource: "rm *"
     effect: deny
   - action: shell

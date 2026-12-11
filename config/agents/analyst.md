@@ -62,9 +62,6 @@ permissions:
     resource: "brainstorming"
     effect: allow
   - action: skill
-    resource: "find-skills"
-    effect: allow
-  - action: skill
     resource: "browser-automation"
     effect: deny
   - action: skill
@@ -77,6 +74,24 @@ permissions:
     resource: "*"
     effect: deny
   - action: "playwright_*"
+    resource: "*"
+    effect: deny
+  - action: skill
+    resource: "*"
+    effect: deny
+  - action: skill
+    resource: "brainstorming"
+    effect: allow
+  - action: skill
+    resource: "context7-research"
+    effect: allow
+  - action: skill
+    resource: "systematic-debugging"
+    effect: allow
+  - action: skill
+    resource: "agent-tuning"
+    effect: allow
+  - action: external_directory
     resource: "*"
     effect: deny
 ---
