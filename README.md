@@ -66,7 +66,7 @@ flowchart TD
 
 Правила - это список «действие, шаблон, эффект» (`allow`, `ask`, `deny`). Работает **последнее совпавшее правило**, слои идут так: встроенный дефолт агента, права верхнего уровня `opencode.json`, права роли. Поэтому роль может запретить глобально разрешённое и наоборот.
 
-- У `orchestrator` первым shell-правилом `deny *`, дальше явный allow-список: `git status`, `diff`, `log`, `show`, `ls-files`, `add`, `commit`, `branch`, `checkout`, `merge`, `rg`, `ping`. `git push` и `git tag` спрашивают, `curl` и `ssh` тоже. Остальное запрещено.
+- У `orchestrator` первым shell-правилом `deny *`, дальше явный allow-список: `git status`, `diff`, `log`, `show`, `ls-files`, `add`, `commit`, `branch`, `checkout`, `merge`, `rg`, `ping`. `git push` и `git tag` спрашивают, `curl` и `ssh` тоже. `git branch -f` и `-m` запрещены. Остальное запрещено.
 - Тесты, сборки и визуальные проверки запускают роли (`developer`, `ui-developer`, `reviewer`); оркестратор их сам не запускает и не перезапускает, принимает по артефакту: команда, вывод, код возврата.
 - `edit` закрыт на `*.env`, `local.properties` и все `*.md`, кроме очереди уроков.
 - Шаблоны пишутся без пробела перед `*`: `git status*` матчит и голую команду, `git status *` - нет.
