@@ -107,8 +107,6 @@ npm run build   # бандл GUI
 - `config/plugins/lessons-candidates/` - гейт коммита, очередь уроков, пилюли GUI и TUI; `dist/` собран заранее, `npm run check/test/build` для правок.
 - `install.ps1`, `install.sh`, `rollback.ps1`, `rollback.sh`.
 
-Архив уроков и резервные копии правил (`*.bak-*`) в шаблон не входят: это личные данные владельца. Секретов в репозитории нет.
-
 ## Установка
 
 Windows:
