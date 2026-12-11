@@ -32,6 +32,9 @@ permissions:
     resource: "opencode api get*"
     effect: allow
   - action: shell
+    resource: "ping *"
+    effect: allow
+  - action: shell
     resource: "*>*"
     effect: deny
   - action: shell
