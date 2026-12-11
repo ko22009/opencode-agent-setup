@@ -23,6 +23,10 @@ export const LessonsRpc = Rpc.define({
       input: Schema.toStandardSchemaV1(Schema.Struct({})),
       output: Schema.toStandardSchemaV1(Schema.Array(CandidateSchema)),
     },
+    titles: {
+      input: Schema.toStandardSchemaV1(Schema.Struct({})),
+      output: Schema.toStandardSchemaV1(Schema.Array(Schema.Struct({ sessionID: Schema.String, title: Schema.String }))),
+    },
     apply: {
       input: Schema.toStandardSchemaV1(Schema.Struct({ sessionID: Schema.optional(Schema.String) })),
       output: Schema.toStandardSchemaV1(Schema.Struct({ sessionID: Schema.String })),

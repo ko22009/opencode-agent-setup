@@ -22,6 +22,10 @@ export default Plugin.define({
     // journal blocks: nothing was attributed, so every staged file is foreign.
     const touched = new Map<string, Set<string>>()
     const preAdd = new Map<string, string[] | null>()
+    // When an orchestrator resumes an existing subagent session with a new
+    // description, OpenCode keeps the session's original title; record the
+    // latest description so the in-progress pill reflects the current step.
+    const latestTitles = new Map<string, string>()
     const sessionDir = async (sessionID: string): Promise<string> => {
       try {
         const info = (await context.session.get({ sessionID })) as { location?: { directory?: string } }
@@ -43,7 +47,13 @@ export default Plugin.define({
     }
 
     await context.tool.hook("execute.before", async (event) => {
-      const input = (event.input ?? {}) as { command?: string; path?: string; workdir?: string }
+      const input = (event.input ?? {}) as { command?: string; path?: string; workdir?: string; sessionID?: string; description?: string }
+      if (event.tool === "subagent") {
+        const sid = typeof input.sessionID === "string" ? input.sessionID.trim() : ""
+        const desc = typeof input.description === "string" ? input.description.trim() : ""
+        if (sid && desc) latestTitles.set(sid, desc)
+        return
+      }
       if (event.tool === "shell") {
         const command = typeof input.command === "string" ? input.command : ""
         if (isGitBranchForceDelete(command)) {
@@ -92,6 +102,9 @@ export default Plugin.define({
     await context.rpc.register(LessonsRpc, {
       async list() {
         return readCandidates()
+      },
+      async titles() {
+        return Array.from(latestTitles, ([sessionID, title]) => ({ sessionID, title }))
       },
       async apply() {
         if (applying) throw new Error("apply is already in progress")

@@ -43,17 +43,19 @@ export default Plugin.define({
     // the current chat on click, so the count matches what Apply waits on.
     const refreshTasks = async () => {
       try {
-        const [activeRaw, shellRaw] = await Promise.all([
+        const [activeRaw, shellRaw, liveTitleRows] = await Promise.all([
           ctx.client.session.active(),
           ctx.client.shell.list(),
+          ctx.client.rpc(LessonsRpc).titles({}).catch(() => [] as readonly { sessionID: string; title: string }[]),
         ])
+        const liveTitles = new Map(liveTitleRows.map((row) => [row.sessionID, row.title]))
         const active = ((activeRaw as { data?: Record<string, unknown> })?.data ?? activeRaw) as Record<string, unknown>
         const ids = Object.keys(active)
         const infos = await Promise.all(
           ids.map(async (id) => {
             try {
               const info = await ctx.client.session.get({ sessionID: id })
-              return { id, title: info.title?.trim() || id }
+              return { id, title: liveTitles.get(id) || info.title?.trim() || id }
             } catch {
               // A session can stop between active() and get(); drop it.
               return undefined
