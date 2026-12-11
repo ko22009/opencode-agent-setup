@@ -2,7 +2,7 @@
 description: UI-разработчик: разрабатывает и принимает визуальный результат, правит стили, разметку и компоненты, после снимка закрывает открытое
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash#low
-steps: 40
+steps: 60
 permissions:
   - action: edit
     resource: "*"
