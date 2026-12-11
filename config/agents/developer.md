@@ -86,6 +86,9 @@ permissions:
     resource: "context7-research"
     effect: allow
   - action: skill
+    resource: "copy-editing"
+    effect: allow
+  - action: skill
     resource: "brainstorming"
     effect: deny
   - action: skill
