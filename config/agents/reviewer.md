@@ -64,9 +64,6 @@ permissions:
   - action: "playwright_*"
     resource: "*"
     effect: deny
-  - action: external_directory
-    resource: "*"
-    effect: deny
   - action: skill
     resource: "*"
     effect: deny

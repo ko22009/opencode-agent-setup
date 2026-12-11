@@ -56,6 +56,12 @@ permissions:
     resource: "git merge*"
     effect: deny
   - action: shell
+    resource: "git pull*"
+    effect: deny
+  - action: shell
+    resource: "git rebase*"
+    effect: deny
+  - action: shell
     resource: "git branch -D*"
     effect: deny
   - action: shell
