@@ -61,6 +61,12 @@ permissions:
   - action: skill
     resource: "brainstorming"
     effect: deny
+  - action: webfetch
+    resource: "*"
+    effect: deny
+  - action: websearch
+    resource: "*"
+    effect: deny
   - action: skill
     resource: "browser-automation"
     effect: deny
@@ -71,6 +77,9 @@ permissions:
     resource: "*"
     effect: deny
   - action: "playwright_*"
+    resource: "*"
+    effect: deny
+  - action: skill
     resource: "*"
     effect: deny
 ---

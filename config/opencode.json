@@ -3,43 +3,6 @@
   "plugins": ["./plugins/lessons-candidates"],
   "model": "opencode-go/deepseek-v4.1-flash#low",
   "small_model": "opencode-go/deepseek-v4.1-flash#low",
-  "permissions": [
-    {
-      "action": "skill",
-      "resource": "*",
-      "effect": "allow"
-    },
-    {
-      "action": "context7_*",
-      "resource": "*",
-      "effect": "allow"
-    },
-    {
-      "action": "browse_*",
-      "resource": "*",
-      "effect": "allow"
-    },
-    {
-      "action": "playwright_*",
-      "resource": "*",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "git push *",
-      "effect": "ask"
-    },
-    {
-      "action": "shell",
-      "resource": "git add *",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "git commit *",
-      "effect": "allow"
-    }
-  ],
   "policies": [
     {
       "action": "provider.use",
@@ -554,7 +517,20 @@
       ]
     },
     "title": {
-      "model": "opencode-go/deepseek-v4.1-flash#low"
+      "model": "opencode-go/deepseek-v4.1-flash#low",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "summary": {
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "compaction": {
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" }
+      ]
     },
     "build": {
       "hidden": true,
