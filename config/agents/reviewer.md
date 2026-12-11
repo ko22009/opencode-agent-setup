@@ -1,7 +1,7 @@
 ---
 description: Проверяет изменения на корректность, регрессии и безопасность. Файлы не меняет.
 mode: subagent
-model: opencode-go/qwen3.8-flash#medium
+model: opencode-go/deepseek-v4.1-flash#low
 steps: 40
 permissions:
   - action: edit

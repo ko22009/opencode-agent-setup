@@ -20,7 +20,7 @@
 | `developer` | `deepseek-v4.1-flash#low` | код, сборка, проверки, заголовок коммита | правит и запускает; без commit, push, reset, clean, checkout |
 | `ui-developer` | `deepseek-v4.1-flash#low` | вёрстка, стили, разметка, приёмка UI | как developer; Android-источник чисел - `uiautomator dump` |
 | `analyst` | `deepseek-v4.1-flash#low` | гипотезы, варианты, риски, финальная оценка | только чтение; файлы не меняет |
-| `reviewer` | `qwen3.8-flash#medium` | ревью по diff, регрессии, безопасность | только чтение diff и git |
+| `reviewer` | `deepseek-v4.1-flash#low` | ревью по diff, регрессии, безопасность | только чтение diff и git |
 | `auditor` | `glm-5.3-flash#high` | тупиковые баги, деньги, доступы, второе мнение | только чтение |
 | `explore`, `general` | `deepseek-v4.1-flash#low` | быстрый поиск и широкая инвентаризация | только чтение |
 | `build`, `plan` | `hy4-flash#high` | встроенные режимы, в цикле не используются | read-only |
@@ -35,7 +35,7 @@ flowchart TD
     A["analyst<br/>deepseek#low"]
     D["developer<br/>deepseek#low"]
     U["ui-developer<br/>deepseek#low"]
-    R["reviewer<br/>qwen3.8#medium"]
+    R["reviewer<br/>deepseek#low"]
     AU["auditor<br/>glm-5.3-flash#high<br/>по триггеру"]
     C["Коммит оркестратора"]
     L["Очередь уроков<br/>rules/lessons.candidates.md"]
