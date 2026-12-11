@@ -215,9 +215,7 @@ export default Plugin.define({
             <Show when={tasks().length > 0}>
               <ctx.ui.Tooltip value={tasksTooltip()} placement="bottom">
                 <div class="lessons-header-menu">
-                  <Show when={processingActive()}>
-                    <ctx.ui.Loader size="small" />
-                  </Show>
+                  <ctx.ui.Loader size="small" />
                   <ctx.ui.Menu
                     label={inProgressLabel(tasks().length)}
                     trigger="button"
