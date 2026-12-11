@@ -65,9 +65,6 @@ permissions:
     resource: "browser-automation"
     effect: deny
   - action: skill
-    resource: "powershell-utf8"
-    effect: deny
-  - action: skill
     resource: "context7-research"
     effect: allow
   - action: skill

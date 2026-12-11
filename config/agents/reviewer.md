@@ -64,12 +64,6 @@ permissions:
   - action: skill
     resource: "browser-automation"
     effect: deny
-  - action: skill
-    resource: "network-server-operations"
-    effect: deny
-  - action: skill
-    resource: "powershell-utf8"
-    effect: deny
   - action: "context7_*"
     resource: "*"
     effect: deny

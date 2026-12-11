@@ -62,9 +62,6 @@ permissions:
     resource: "reboot*"
     effect: deny
   - action: skill
-    resource: "powershell-utf8"
-    effect: allow
-  - action: skill
     resource: "test-driven-development"
     effect: deny
   - action: skill
@@ -79,9 +76,6 @@ permissions:
   - action: skill
     resource: "browser-automation"
     effect: allow
-  - action: skill
-    resource: "network-server-operations"
-    effect: deny
   - action: "context7_*"
     resource: "*"
     effect: allow

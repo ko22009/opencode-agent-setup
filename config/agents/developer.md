@@ -68,9 +68,6 @@ permissions:
     resource: "test-driven-development"
     effect: allow
   - action: skill
-    resource: "powershell-utf8"
-    effect: allow
-  - action: skill
     resource: "context7-research"
     effect: allow
   - action: skill
@@ -79,9 +76,6 @@ permissions:
   - action: skill
     resource: "browser-automation"
     effect: allow
-  - action: skill
-    resource: "network-server-operations"
-    effect: deny
   - action: "context7_*"
     resource: "*"
     effect: allow
