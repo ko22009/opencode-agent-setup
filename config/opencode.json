@@ -542,6 +542,7 @@
       ]
     },
     "compaction": {
+      "model": "opencode-go/hy4-flash#high",
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" }
       ]
