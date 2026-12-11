@@ -55,21 +55,6 @@ permissions:
   - action: shell
     resource: "*Add-Content*"
     effect: deny
-  - action: skill
-    resource: "test-driven-development"
-    effect: deny
-  - action: skill
-    resource: "brainstorming"
-    effect: allow
-  - action: skill
-    resource: "browser-automation"
-    effect: deny
-  - action: skill
-    resource: "context7-research"
-    effect: allow
-  - action: skill
-    resource: "systematic-debugging"
-    effect: allow
   - action: "browse_*"
     resource: "*"
     effect: deny
@@ -118,4 +103,4 @@ permissions:
 
 Каждый факт сопровождай путём и строкой; неподтверждённое помечай гипотезой.
 
-Shell разрешён только для одиночных команд чтения git из корня проекта: `git status`, `git diff`, `git log`, `git show`, `git ls-files`, и для `opencode api get`. Любые команды, способные писать файлы (`python -I`, `npx`, `node --test`, редиректы и т. п.), запрещены. Рабочая папка уже проект, `cd` не нужен. Не использовать `cd`, `;`, `&&`, `|`, `echo`, `Select-String`, `Get-Content`, `cat`, `ls`, `find` и другие команды — они не разрешены и будут отклонены. Файлы читать инструментами read/glob/grep. Если shell-команда отклонена, не повторять её, а перейти на чтение файлов.
+Файлы читать инструментами read/glob/grep. Рабочая папка уже проект, `cd` не нужен. Если shell-команда отклонена, не повторять её, а перейти на чтение файлов.

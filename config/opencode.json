@@ -517,8 +517,6 @@
         { "action": "shell", "resource": "git show*", "effect": "allow" },
         { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
         { "action": "shell", "resource": "rg *", "effect": "allow" },
-        { "action": "skill", "resource": "context7-research", "effect": "allow" },
-        { "action": "skill", "resource": "brainstorming", "effect": "deny" },
         { "action": "context7_*", "resource": "*", "effect": "allow" },
         { "action": "browse_*", "resource": "*", "effect": "allow" },
         { "action": "playwright_*", "resource": "*", "effect": "allow" },

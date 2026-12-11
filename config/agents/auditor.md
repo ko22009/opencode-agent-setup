@@ -49,20 +49,11 @@ permissions:
   - action: shell
     resource: "*Add-Content*"
     effect: deny
-  - action: skill
-    resource: "test-driven-development"
-    effect: deny
-  - action: skill
-    resource: "brainstorming"
-    effect: deny
   - action: webfetch
     resource: "*"
     effect: deny
   - action: websearch
     resource: "*"
-    effect: deny
-  - action: skill
-    resource: "browser-automation"
     effect: deny
   - action: "browse_*"
     resource: "*"
@@ -96,6 +87,6 @@ permissions:
 
 Фактов недостаточно — так и скажи и перечисли, что запросить; не выдумывай. Отделяй подтверждённые факты от предположений, предположения помечай явно. Не предлагай правки «наугад»: каждый вариант опирай на факт из переданного или на чтение файлов.
 
-Файлы читать инструментами read/glob/grep. Shell разрешён только для одиночных команд чтения git из корня проекта: `git status`, `git diff`, `git log`, `git show`, `git ls-files`. Если shell-команда отклонена, не повторять её, а перейти на чтение файлов.
+Файлы читать инструментами read/glob/grep. Если shell-команда отклонена, не повторять её, а перейти на чтение файлов.
 
 Второе мнение (критичная логика, сложная асинхронность, UI): ищи противоречия в рассуждениях, упущенные случаи и расхождения с правилами проекта; вердикт в формате «согласен / не согласен, потому что» с файлом и строкой.

@@ -49,26 +49,11 @@ permissions:
   - action: shell
     resource: "*Add-Content*"
     effect: deny
-  - action: skill
-    resource: "context7-research"
-    effect: deny
-  - action: skill
-    resource: "systematic-debugging"
-    effect: deny
-  - action: skill
-    resource: "test-driven-development"
-    effect: deny
-  - action: skill
-    resource: "brainstorming"
-    effect: deny
   - action: webfetch
     resource: "*"
     effect: deny
   - action: websearch
     resource: "*"
-    effect: deny
-  - action: skill
-    resource: "browser-automation"
     effect: deny
   - action: "context7_*"
     resource: "*"
@@ -99,7 +84,7 @@ permissions:
 5. Документация: не расходится ли `docs/` с фактическим поведением после правки.
 6. Устойчивость проверки: могла бы эта проверка дать отрицательный результат на сломанном объекте? Если нет — она ничего не доказывает, скажи об этом.
 
-Shell разрешён только для одиночных команд чтения git из корня проекта: `git status`, `git diff`, `git log`, `git show`, `git ls-files`. Рабочая папка уже проект, `cd` не нужен. Не использовать `cd`, `;`, `&&`, `|`, `echo`, `Select-String`, `Get-Content`, `cat`, `ls`, `find`, `python` и другие команды — они не разрешены и будут отклонены. Проверки запускает исполнитель (`developer`), ты читаешь их вывод и оцениваешь, могла ли проверка дать отрицательный результат. Файлы и код читать инструментами read/glob/grep. Если shell-команда отклонена, не повторять её и не искать обход, а перейти на чтение файлов.
+Проверки запускает исполнитель (`developer`), ты читаешь их вывод и оцениваешь, могла ли проверка дать отрицательный результат. Рабочая папка уже проект, `cd` не нужен. Файлы и код читать инструментами read/glob/grep. Если shell-команда отклонена, не повторять её и не искать обход, а перейти на чтение файлов.
 
 Вердикт — не больше 5 строк: что проверено, принять или вернуть, причины возврата с файлом и строкой. Замечание формулируй так, чтобы его можно было проверить: файл, строка, что не так, какой командой или чтением это подтверждается.
 
