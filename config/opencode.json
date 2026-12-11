@@ -282,6 +282,21 @@
         },
         {
           "action": "shell",
+          "resource": "* /c *git push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -c *git push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "powershell *git push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
           "resource": "git status*",
           "effect": "allow"
         },

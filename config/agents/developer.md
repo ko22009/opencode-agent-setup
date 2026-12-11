@@ -32,6 +32,24 @@ permissions:
     resource: "git switch*"
     effect: deny
   - action: shell
+    resource: "* /c *git commit*"
+    effect: deny
+  - action: shell
+    resource: "* /c *git push*"
+    effect: deny
+  - action: shell
+    resource: "* -c *git commit*"
+    effect: deny
+  - action: shell
+    resource: "* -c *git push*"
+    effect: deny
+  - action: shell
+    resource: "powershell *git commit*"
+    effect: deny
+  - action: shell
+    resource: "powershell *git push*"
+    effect: deny
+  - action: shell
     resource: "rm *"
     effect: deny
   - action: shell

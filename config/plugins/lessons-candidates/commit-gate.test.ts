@@ -155,6 +155,16 @@ test("quoted messages, redirects and flag values are not pathspecs", () => {
   assert.deepEqual(commitPathspecs("git log --oneline -5"), [])
 })
 
+test("sees git commands inside shell wrappers", () => {
+  assert.ok(isGitCommitCommand('cmd /c "git commit -m x"'))
+  assert.ok(isGitCommitCommand("powershell -Command 'git commit -m x'"))
+  assert.ok(isGitCommitCommand('cmd /c "git add x && git commit -m y"'))
+  assert.ok(isGitCommitAll('cmd /c "git commit -am x"'))
+  assert.deepEqual(commitPathspecs('cmd /c "git commit -m x file.txt"'), ["file.txt"])
+  // A quoted message inside a wrapper must not turn into pathspecs.
+  assert.deepEqual(commitPathspecs('git commit -m "fix two words"'), [])
+})
+
 test("detects add-before-commit chains in one command", () => {
   assert.ok(stagesThenCommits("git add x && git commit -m m"))
   assert.ok(stagesThenCommits("git add -A; git commit -a"))

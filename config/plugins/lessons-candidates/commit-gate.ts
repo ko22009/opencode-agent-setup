@@ -11,10 +11,34 @@ const GIT_TOKEN = /^(?:.*[\\/])?git(?:\.exe)?$/i
 // Global git flags that consume the next token as their value.
 const VALUE_FLAGS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix"])
 
+/** True when a shell wrapper carries a whole command inside quotes:
+ * `cmd /c "git commit -m x"` or `powershell -Command "..."`. The agent layer
+ * sees the wrapper as one opaque segment, so the gate must also inspect the
+ * payload; this only adds checks, never removes them. */
+function unwrap(segment: string): string {
+  const m = /^\s*(?:cmd(?:\.exe)?\s+\/c|powershell(?:\.exe)?\s+-command)\s+(.*)$/i.exec(segment)
+  if (!m) return segment
+  const inner = m[1].trim()
+  const quote = inner[0]
+  return (quote === '"' || quote === "'") && inner.length > 1 && inner.endsWith(quote) ? inner.slice(1, -1) : inner
+}
+
+/** Every command line to inspect: each segment plus, for shell wrappers, the
+ * command inside them. */
+function commandLines(command: string): string[] {
+  const lines: string[] = []
+  for (const raw of command.split(SEGMENTS)) {
+    lines.push(raw)
+    const inner = unwrap(raw)
+    if (inner !== raw) lines.push(inner)
+  }
+  return lines
+}
+
 /** Subcommands of every `git` invocation in a (possibly compound) command line. */
 export function gitSubcommands(command: string): string[] {
   const verbs: string[] = []
-  for (const raw of command.split(SEGMENTS)) {
+  for (const raw of commandLines(command)) {
     const tokens = raw.trim().split(/\s+/).filter(Boolean)
     const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
     if (at === -1) continue
@@ -39,7 +63,7 @@ export function isGitAddCommand(command: string): boolean {
  * Detects `-a`/`--all` in any position after the commit verb, including the
  * packed short cluster `-am`. */
 export function isGitCommitAll(command: string): boolean {
-  for (const raw of command.split(SEGMENTS)) {
+  for (const raw of commandLines(command)) {
     const tokens = raw.trim().split(/\s+/).filter(Boolean)
     const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
     if (at === -1) continue
@@ -101,7 +125,7 @@ export function shellTokens(segment: string): string[] {
  * commits must stage through `git add` first. */
 export function commitPathspecs(command: string): string[] {
   const found: string[] = []
-  for (const raw of command.split(SEGMENTS)) {
+  for (const raw of commandLines(command)) {
     const tokens = shellTokens(raw)
     const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
     if (at === -1) continue
@@ -136,8 +160,7 @@ export function stagesThenCommits(command: string): boolean {
   // Any commit that follows any add in the same call blocks: the index state
   // at commit time is invisible to the gate, even if a commit ran before add.
   let sawAdd = false
-  for (const verb of gitSubcommands(command)) {
-    if (verb === "add") sawAdd = true
+  for (const verb of gitSubcommands(command)) {    if (verb === "add") sawAdd = true
     else if (verb === "commit" && sawAdd) return true
   }
   return false
