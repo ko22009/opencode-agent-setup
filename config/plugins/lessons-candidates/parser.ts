@@ -12,6 +12,7 @@ export type Candidate = {
 }
 
 const MAX_TITLE = 160
+const MAX_PROJECT = 18
 
 // Hypotheses and owner-clarification sections hold open questions, not lesson
 // candidates: without them in the list a lost `## Кандидаты` header would leak
@@ -71,15 +72,18 @@ function parseProject(line: string): string | undefined {
 }
 
 function normalizeProject(value: string): string {
-  // Keep only the project name: drop trailing branch/file notes after a comma,
-  // semicolon, or parenthesis, and strip markdown wrappers such as backticks.
+  // Keep only a short project slug: drop trailing branch/file notes after a
+  // comma, semicolon, or parenthesis, strip markdown wrappers, and collapse
+  // verbose prose descriptions into a short label or "global".
   const base = value
     .split(/[,(;]/)[0]
     .replace(/[`*_]+/g, "")
+    .replace(/\s+/g, " ")
     .trim()
   // Global agent rules are described in several ways; the owner wants "global".
-  if (!base || /^(global|глобальн)/i.test(base)) return "global"
-  return base
+  if (!base || /^(global|глобальн|общи|макет\s+чужого)/i.test(base)) return "global"
+  if (base.length <= MAX_PROJECT) return base
+  return `${base.slice(0, MAX_PROJECT - 1).trimEnd()}…`
 }
 
 function formatDate(iso: string): string | null {

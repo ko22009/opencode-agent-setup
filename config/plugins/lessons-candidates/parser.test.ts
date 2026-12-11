@@ -174,9 +174,13 @@ test("strips branch, path, and markdown extras from project badge", () => {
     "- Проект: `opencode` (плагин)",
     "### 2026-12-11 — четвёртый урок",
     "- Проект: global, opencode.json",
+    "### 2026-12-11 — пятый урок",
+    "- Проект: макет чужого сайта во временном каталоге",
+    "### 2026-12-11 — шестой урок",
+    "- Проект: very-long-project-name-exceeding-limit",
   ].join("\n")
   assert.deepEqual(
     parseCandidates(content).map((item) => item.project),
-    ["sdkcache-site", "LazyTV", "opencode", "global"],
+    ["sdkcache-site", "LazyTV", "opencode", "global", "global", "very-long-project…"],
   )
 })
