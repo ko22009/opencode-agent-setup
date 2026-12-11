@@ -10,6 +10,9 @@ permissions:
   - action: subagent
     resource: "*"
     effect: deny
+  - action: question
+    resource: "*"
+    effect: deny
   - action: shell
     resource: "*"
     effect: deny

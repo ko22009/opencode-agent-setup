@@ -215,6 +215,9 @@ export default Plugin.define({
             <Show when={tasks().length > 0}>
               <ctx.ui.Tooltip value={tasksTooltip()} placement="bottom">
                 <div class="lessons-header-menu">
+                  <Show when={processingActive()}>
+                    <ctx.ui.Loader size="small" />
+                  </Show>
                   <ctx.ui.Menu
                     label={inProgressLabel(tasks().length)}
                     trigger="button"
@@ -224,10 +227,10 @@ export default Plugin.define({
                 </div>
               </ctx.ui.Tooltip>
             </Show>
-            <Show when={candidates().length > 0 || processingActive()}>
+            <Show when={candidates().length > 0 || (processingActive() && tasks().length === 0)}>
               <ctx.ui.Tooltip value="Кандидаты правил" placement="bottom">
                 <div class="lessons-header-menu">
-                  <Show when={processingActive()}>
+                  <Show when={processingActive() && tasks().length === 0}>
                     <ctx.ui.Loader size="small" />
                   </Show>
                   <Show when={candidates().length > 0}>

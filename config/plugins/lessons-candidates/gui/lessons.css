@@ -111,21 +111,34 @@
 }
 
 /* Both triggers reuse this wrapper so the todos pill and the lessons trigger
-   keep the same font and box. */
+   keep the same font, box, and unified hover highlight (including the left
+   spinner when active). */
 .lessons-header-menu {
   display: inline-flex;
   align-items: center;
+  height: 28px;
+  padding-inline: 6px;
   gap: 6px;
+  border-radius: 6px;
+}
+
+@media (hover: hover) {
+  .lessons-header-menu:hover {
+    background-color: var(--v2-overlay-simple-overlay-hover);
+  }
+}
+
+.lessons-header-menu:active {
+  background-color: var(--v2-overlay-simple-overlay-pressed);
 }
 
 /* The plugin SDK's only popover is ctx.ui.Menu; its trigger is a host Button.
    These values mirror Button variant="ghost-muted" from
-   packages/ui/src/actions/button/button.css, with the same padding/color
-   overrides SessionContextUsage applies inline. The cursor is controlled by the
-   host; the plugin does not override it. */
+   packages/ui/src/actions/button/button.css, with hover/padding delegated to
+   .lessons-header-menu so the highlight wraps both the spinner and label. */
 .lessons-header-menu button[data-component="button-v2"] {
   height: 28px;
-  padding-inline: 6px;
+  padding-inline: 0;
   gap: 6px;
   border: 0;
   border-radius: 6px;
@@ -142,12 +155,12 @@
 
 @media (hover: hover) {
   .lessons-header-menu button[data-component="button-v2"]:hover {
-    background-color: var(--v2-overlay-simple-overlay-hover);
+    background-color: transparent;
   }
 }
 
 .lessons-header-menu button[data-component="button-v2"]:active {
-  background-color: var(--v2-overlay-simple-overlay-pressed);
+  background-color: transparent;
 }
 
 /* Open menu state. The host marks an open menu trigger with data-expanded and
