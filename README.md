@@ -92,7 +92,7 @@ flowchart TD
 
 ```bash
 npm run check   # типы GUI и TUI
-npm test        # парсер очереди и гейт, 27 наборов на 2026-12-11
+npm test        # парсер очереди и гейт, 28 наборов на 2026-12-11
 npm run build   # бандл GUI
 ```
 

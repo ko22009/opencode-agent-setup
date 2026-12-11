@@ -71,8 +71,15 @@ function parseProject(line: string): string | undefined {
 }
 
 function normalizeProject(value: string): string {
+  // Keep only the project name: drop trailing branch/file notes after a comma,
+  // semicolon, or parenthesis, and strip markdown wrappers such as backticks.
+  const base = value
+    .split(/[,(;]/)[0]
+    .replace(/[`*_]+/g, "")
+    .trim()
   // Global agent rules are described in several ways; the owner wants "global".
-  return /^(global|глобальн)/i.test(value) ? "global" : value
+  if (!base || /^(global|глобальн)/i.test(base)) return "global"
+  return base
 }
 
 function formatDate(iso: string): string | null {

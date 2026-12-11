@@ -162,3 +162,21 @@ test("does not count hypotheses and owner-clarification sections as candidates",
     [],
   )
 })
+
+test("strips branch, path, and markdown extras from project badge", () => {
+  const content = [
+    "## Кандидаты",
+    "### 2026-12-11 — первый урок",
+    "- Проект: sdkcache-site, `vps/sdkcache-site/resume/index.html`",
+    "### 2026-12-11 — второй урок",
+    "- Проект: LazyTV, ветка `bench/harness-lazytv`",
+    "### 2026-12-11 — третий урок",
+    "- Проект: `opencode` (плагин)",
+    "### 2026-12-11 — четвёртый урок",
+    "- Проект: global, opencode.json",
+  ].join("\n")
+  assert.deepEqual(
+    parseCandidates(content).map((item) => item.project),
+    ["sdkcache-site", "LazyTV", "opencode", "global"],
+  )
+})
