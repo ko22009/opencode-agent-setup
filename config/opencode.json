@@ -384,6 +384,16 @@
           "action": "subagent",
           "resource": "*",
           "effect": "allow"
+        },
+        {
+          "action": "browse_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "playwright_*",
+          "resource": "*",
+          "effect": "deny"
         }
       ]
     },
