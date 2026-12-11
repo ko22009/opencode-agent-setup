@@ -9,6 +9,7 @@ import {
   fileKey,
   gitSubcommands,
   isGitAddCommand,
+  isGitBranchForceDelete,
   isGitCommitAll,
   isGitCommitCommand,
   isXmlOrMetadata,
@@ -58,6 +59,22 @@ test("detects commit -a in any position including packed flags", () => {
   assert.ok(!isGitCommitAll("git commit -m x"))
   assert.ok(!isGitCommitAll("git commit --amend -m x"))
   assert.ok(!isGitCommitAll("git log --oneline --all"))
+})
+
+test("blocks force branch deletion (-D / -d -f) while allowing safe -d", () => {
+  assert.ok(isGitBranchForceDelete("git branch -D feat"))
+  assert.ok(isGitBranchForceDelete("git branch -d -f feat"))
+  assert.ok(isGitBranchForceDelete("git branch -f -d feat"))
+  assert.ok(isGitBranchForceDelete("git branch --delete --force feat"))
+  assert.ok(isGitBranchForceDelete("git branch -df feat"))
+  assert.ok(isGitBranchForceDelete("git -C sub branch -D feat"))
+  assert.ok(isGitBranchForceDelete('cmd /c "git branch -D feat"'))
+  assert.ok(isGitBranchForceDelete("git branch -d a && git branch -D b"))
+  assert.ok(!isGitBranchForceDelete("git branch -d feat"))
+  assert.ok(!isGitBranchForceDelete("git branch --delete feat"))
+  assert.ok(!isGitBranchForceDelete("git branch --merged main"))
+  assert.ok(!isGitBranchForceDelete("git branch -d -- -D"))
+  assert.ok(!isGitBranchForceDelete('git commit -m "remove -D flag"'))
 })
 
 test("classifies XML and metadata paths", () => {

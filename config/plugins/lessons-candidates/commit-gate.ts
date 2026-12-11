@@ -59,6 +59,38 @@ export function isGitAddCommand(command: string): boolean {
   return gitSubcommands(command).includes("add")
 }
 
+/** Case-sensitive check for force branch deletion (`git branch -D`,
+ * `-d -f`, `--delete --force`, packed `-df`/`-Df`, or inside wrappers).
+ * OpenCode permission globs are case-insensitive, so `-D` cannot be blocked
+ * there without also blocking safe `-d`. */
+export function isGitBranchForceDelete(command: string): boolean {
+  for (const raw of commandLines(command)) {
+    const tokens = shellTokens(raw)
+    const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
+    if (at === -1) continue
+    let i = at + 1
+    while (i < tokens.length && tokens[i].startsWith("-")) {
+      i += VALUE_FLAGS.has(tokens[i]) ? 2 : 1
+    }
+    if (tokens[i] !== "branch") continue
+    let hasDelete = false
+    let hasForce = false
+    for (let j = i + 1; j < tokens.length; j++) {
+      const t = tokens[j]
+      if (t === "--") break
+      if (t === "--delete") hasDelete = true
+      else if (t === "--force") hasForce = true
+      else if (/^-[A-Za-z]*D[A-Za-z]*$/.test(t)) return true
+      else if (/^-[A-Za-z]+$/.test(t)) {
+        if (t.includes("d")) hasDelete = true
+        if (t.includes("f")) hasForce = true
+      }
+    }
+    if (hasDelete && hasForce) return true
+  }
+  return false
+}
+
 /** `git commit -a` stages everything itself and bypasses the index journal.
  * Detects `-a`/`--all` in any position after the commit verb, including the
  * packed short cluster `-am`. */

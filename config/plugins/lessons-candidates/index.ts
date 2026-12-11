@@ -1,6 +1,6 @@
 import { Plugin } from "@opencode/plugin"
 import { resolve } from "node:path"
-import { commitGateIssues, commitPathspecs, fileKey, isGitAddCommand, isGitCommitAll, isGitCommitCommand, journalDiff, stagesThenCommits, stagedFiles } from "./commit-gate.ts"
+import { commitGateIssues, commitPathspecs, fileKey, isGitAddCommand, isGitBranchForceDelete, isGitCommitAll, isGitCommitCommand, journalDiff, stagesThenCommits, stagedFiles } from "./commit-gate.ts"
 import { readCandidates } from "./queue.ts"
 import { LessonsRpc } from "./rpc.ts"
 import { APPLY_PROMPT, SESSION_TITLE } from "./shared.ts"
@@ -46,6 +46,9 @@ export default Plugin.define({
       const input = (event.input ?? {}) as { command?: string; path?: string; workdir?: string }
       if (event.tool === "shell") {
         const command = typeof input.command === "string" ? input.command : ""
+        if (isGitBranchForceDelete(command)) {
+          throw new Error("Удаление ветки через git branch -D (или -d -f) заблокировано хуком: используйте git branch -d после мержа.")
+        }
         // Snapshot the index right before every git add so execute.after can
         // attribute only the files this add newly staged.
         if (isGitAddCommand(command)) {
