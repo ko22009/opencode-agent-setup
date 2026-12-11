@@ -111,7 +111,8 @@ export default Plugin.define({
         // (cache read included) and shrank the owner's active session as a side
         // effect of clicking Apply. Running shells block too: the pill count and
         // the apply guard must agree on what "busy" means.
-        const [active, shellRaw] = await Promise.all([ctx.client.session.active(), ctx.client.shell.list()])
+        const [activeRaw, shellRaw] = await Promise.all([ctx.client.session.active(), ctx.client.shell.list()])
+        const active = ((activeRaw as { data?: Record<string, unknown> })?.data ?? activeRaw) as Record<string, unknown>
         const shells = (Array.isArray(shellRaw) ? shellRaw : (shellRaw as { data?: unknown })?.data) as
           | Parameters<typeof shellTasks>[0]
           | undefined
@@ -249,8 +250,8 @@ export default Plugin.define({
       return {
         id: "candidates",
         title: label(list.length),
-        group: "Usage",
-        keywords: "usage tokens",
+        group: "Lessons",
+        keywords: "lessons candidates rules",
         run: openDialog,
       }
     })

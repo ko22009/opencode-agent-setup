@@ -78,10 +78,11 @@ export default Plugin.define({
         // (cache read included) and shrank the owner's active session as a side
         // effect of clicking Apply. Running shells block too, so the pill and
         // the guard agree on what "busy" means.
-        const [active, shellRaw] = await Promise.all([
+        const [activeRaw, shellRaw] = await Promise.all([
           context.client.session.active(),
           context.client.shell.list(),
         ])
+        const active = ((activeRaw as { data?: Record<string, unknown> })?.data ?? activeRaw) as Record<string, unknown>
         const shells = (Array.isArray(shellRaw) ? shellRaw : (shellRaw as { data?: unknown })?.data) as
           | Parameters<typeof shellTasks>[0]
           | undefined
