@@ -10,11 +10,6 @@
       "effect": "allow"
     },
     {
-      "action": "subagent",
-      "resource": "*",
-      "effect": "allow"
-    },
-    {
       "action": "context7_*",
       "resource": "*",
       "effect": "allow"
@@ -379,6 +374,11 @@
           "action": "skill",
           "resource": "*",
           "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "allow"
         }
       ]
     },
