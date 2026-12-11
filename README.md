@@ -116,6 +116,7 @@ npm run build   # бандл GUI
 - `config/rules/` - регламенты: настройка моделей и прав, ревью, отчёты, цикл, UI, очередь уроков, `in-progress.md`, `windows.md`.
 - `config/skills/` - agent-tuning, backend-reliable, brainstorming, browser-automation, context7-research, copy-editing, frontend-ui, opencode-plugin-dev, project-rules, review-bench, rules-candidates, rules-edit, systematic-debugging, test-driven-development, web-seo-perf.
 - `config/plugins/lessons-candidates/` - гейт коммита, очередь уроков, пилюли GUI и TUI; `dist/` собран заранее, `npm run check/test/build` для правок.
+- `adapters/` - манифест переносимого ядра (`manifest.json`), адаптер экспорта в Claude Code, Codex и Cursor (`sync.mjs`) и тест (`sync.test.mjs`).
 - `install.ps1`, `install.sh`, `rollback.ps1`, `rollback.sh`.
 
 ## Установка
@@ -135,6 +136,18 @@ bash ./install.sh
 Добавьте `-NoLaunch` или `--no-launch`, чтобы только установить конфиг без запуска OpenCode. Скрипт копирует `config/` в `~/.config/opencode`, прежний каталог переносит в `~/.config/opencode.bak-<время>`.
 
 Перед установкой поставьте зависимости плагина: `npm install` в каталоге `config/plugins/lessons-candidates` шаблона, иначе серверная часть плагина не загрузится.
+
+## Переносимые адаптеры (Claude Code, Codex, Cursor)
+
+`config/` остаётся единственным источником истины. Переносимое ядро (`AGENTS.md`, общие `rules/*.md` и 10 прикладных скиллов) описано в `adapters/manifest.json` и экспортируется в другие среды без OpenCode-специфичных файлов (`opencode.json`, `agents/`, `plugins/`):
+
+```bash
+node adapters/sync.mjs --target claude --dry-run   # ~/.claude (CLAUDE.md, rules/, skills/)
+node adapters/sync.mjs --target codex --dry-run    # ~/.codex (AGENTS.md, rules/, skills/)
+node adapters/sync.mjs --target cursor --dry-run   # .cursor (rules/core.mdc, rules/, skills/)
+```
+
+Уберите `--dry-run` для записи (или передайте `--dest <путь>`). Чужие файлы в целевом каталоге (`settings.json`, авторизация, история сессий) не удаляются. Проверка адаптеров: `node --test adapters/sync.test.mjs`.
 
 ## Откат
 

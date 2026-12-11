@@ -1,0 +1,41 @@
+{
+  "description": "Разделение переносимого ядра харнеса и OpenCode-специфики для конфигурационных адаптеров.",
+  "portable": {
+    "core": "AGENTS.md",
+    "rules": [
+      "report-checks.md",
+      "review-checks.md",
+      "ui-checks.md",
+      "ui-design.md",
+      "windows.md",
+      "workflow-checks.md"
+    ],
+    "skills": [
+      "backend-reliable",
+      "brainstorming",
+      "browser-automation",
+      "context7-research",
+      "copy-editing",
+      "frontend-ui",
+      "project-rules",
+      "systematic-debugging",
+      "test-driven-development",
+      "web-seo-perf"
+    ]
+  },
+  "opencode_only": [
+    "opencode.json",
+    "cli.json",
+    "agents",
+    "plugins",
+    "rules/agents-workflow.md",
+    "rules/in-progress.md",
+    "rules/lessons.candidates.md",
+    "rules/opencode-config.md",
+    "skills/agent-tuning",
+    "skills/opencode-plugin-dev",
+    "skills/review-bench",
+    "skills/rules-candidates",
+    "skills/rules-edit"
+  ]
+}
