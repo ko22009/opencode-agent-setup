@@ -7,7 +7,7 @@
 ## Что это даёт
 
 - **Задача доводится до коммита, а не до совета.** Оркестратор ставит задания, принимает результат, коммитит после проверок и мержит после ревью. Сильная модель не тратится на рутину, слабая не выносит вердикт.
-- **Контекст не тонет.** Правила разбиты на короткое ядро и регламенты, которые грузятся по триггеру. Замер 2026-12-11: ядро глобальных правил 3,6 тыс. токенов (cl100k).
+- **Контекст не тонет.** Правила разбиты на короткое ядро и регламенты, которые грузятся по триггеру. Замер 2026-12-11: ядро глобальных правил 2,2 тыс. токенов (cl100k).
 - **Ошибки не повторяются.** Подтверждённые уроки копятся в очереди и переносятся в правила пачками, а не теряются в переписке.
 - **Коммит страхует автоматика.** Гейт проверяет переводы строк, границу индекса и обходные формы `git commit` до выполнения.
 - **Права - не на честном слове.** Читающие роли физически не могут писать, оркестратор не правит правила и код, опасные команды спрашивают подтверждение.
@@ -102,7 +102,7 @@ npm run build   # бандл GUI
 - `config/AGENTS.md` - ядро правил агентов.
 - `config/agents/` - роли: `analyst`, `developer`, `reviewer`, `auditor`, `ui-developer`.
 - `config/rules/` - регламенты: настройка моделей и прав, ревью, отчёты, цикл, UI, очередь уроков, `in-progress.md`, `windows.md`.
-- `config/skills/` - agent-tuning, brainstorming, browser-automation, context7-research, network-server-operations, opencode-plugin-dev, powershell-utf8, project-rules, review-bench, rules-candidates, rules-edit, systematic-debugging, test-driven-development.
+- `config/skills/` - agent-tuning, brainstorming, browser-automation, context7-research, opencode-plugin-dev, powershell-utf8, project-rules, review-bench, rules-candidates, rules-edit, systematic-debugging, test-driven-development.
 - `config/plugins/lessons-candidates/` - гейт коммита, очередь уроков, пилюли GUI и TUI; `dist/` собран заранее, `npm run check/test/build` для правок.
 - `install.ps1`, `install.sh`, `rollback.ps1`, `rollback.sh`.
 
