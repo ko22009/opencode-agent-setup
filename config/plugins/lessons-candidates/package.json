@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.tui.json",
+    "test": "node --test parser.test.ts commit-gate.test.ts",
+    "build": "vite build"
+  },
   "exports": {
     ".": "./index.ts",
     "./tui": "./tui.tsx",
@@ -10,6 +15,7 @@
   },
   "devDependencies": {
     "@opencode/plugin": "2.5.0",
+    "@opentui/solid": "0.9.17",
     "solid-js": "^1.9.0",
     "typescript": "5.9.3",
     "vite": "^6.0.0",

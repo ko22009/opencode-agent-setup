@@ -25,10 +25,12 @@ export default Plugin.define({
     // Running sessions, including the current chat. Counting it lets the pill
     // explain why Apply stays blocked while the user is inside an active session.
     const [tasks, setTasks] = createSignal<readonly ActiveTask[]>([])
-    const [busy, setBusy] = createSignal(false)
     // True only while the Apply call runs, so the header spinner starts on the
     // click itself and not only on the next session poll.
     const [processing, setProcessing] = createSignal(false)
+    // The task poll already calls session.active() every POLL_MS, so busy
+    // derives from it instead of a second timer that duplicated the request.
+    const busy = () => tasks().length > 0
     // The Apply RPC returns before the created session finishes its work, so the
     // spinner stays on while either the call runs or that session is still active.
     const processingActive = () => processing() || hasProcessingTask(tasks())
@@ -95,20 +97,8 @@ export default Plugin.define({
     void refresh()
     const timer = setInterval(() => void refresh(), POLL_MS)
 
-    const checkBusy = async () => {
-      try {
-        const raw = (await ctx.client.session.active()) as unknown
-        const active = (raw as { data?: Record<string, unknown> })?.data ?? (raw as Record<string, unknown>)
-        setBusy(active ? Object.keys(active).length > 0 : false)
-      } catch {
-        // Keep the last known state while the server is unreachable.
-      }
-    }
-    void checkBusy()
-    const busyTimer = setInterval(() => void checkBusy(), POLL_MS)
     onCleanup(() => {
       clearInterval(timer)
-      clearInterval(busyTimer)
     })
 
     const apply = async () => {
@@ -116,34 +106,20 @@ export default Plugin.define({
       applying = true
       setProcessing(true)
       try {
-        const session = ctx.sessions.current()
-        if (!session) {
-          ctx.toast.show({ title: "Не удалось определить текущую сессию", description: "Откройте сессию и повторите", variant: "error" })
+        // Apply runs in its own fresh session and must not touch the current
+        // chat: the removed compaction here fired on the cumulative token count
+        // (cache read included) and shrank the owner's active session as a side
+        // effect of clicking Apply. Running shells block too: the pill count and
+        // the apply guard must agree on what "busy" means.
+        const [active, shellRaw] = await Promise.all([ctx.client.session.active(), ctx.client.shell.list()])
+        const shells = (Array.isArray(shellRaw) ? shellRaw : (shellRaw as { data?: unknown })?.data) as
+          | Parameters<typeof shellTasks>[0]
+          | undefined
+        if (Object.keys(active).length > 0 || shellTasks(shells ?? []).length > 0) {
+          ctx.toast.show({ title: "Дождитесь завершения работы", description: "Есть работающая сессия или shell; apply заблокирован" })
           return
         }
-        const active = await ctx.client.session.active()
-        if (Object.keys(active).length > 0) {
-          ctx.toast.show({ title: "Дождитесь завершения работы", description: "Есть работающая сессия; apply заблокирован" })
-          return
-        }
-        let tokens: number | undefined
-        try {
-          const info = await ctx.client.session.get({ sessionID: session.id })
-          tokens = info.tokens.input + info.tokens.output + info.tokens.reasoning + info.tokens.cache.read + info.tokens.cache.write
-        } catch {
-          ctx.toast.show({
-            title: "Порог компакции не подтверждён",
-            description: "Не удалось получить токены; применяю без компакции",
-          })
-        }
-        if (tokens !== undefined && tokens > 200000) {
-          await ctx.client.session.compact({ sessionID: session.id })
-          await Promise.race([
-            ctx.client.session.wait({ sessionID: session.id }),
-            new Promise((_, reject) => setTimeout(() => reject(new Error("compaction timeout")), 120000)),
-          ])
-        }
-        const { sessionID } = await ctx.client.rpc(LessonsRpc).apply({ sessionID: session.id })
+        const { sessionID } = await ctx.client.rpc(LessonsRpc).apply({})
         ctx.toast.show({ title: "Сессия обработки кандидатов создана", description: sessionID, variant: "success" })
         // Refresh before clearing `processing` so the spinner never blinks off
         // between the RPC return and the first task poll.
@@ -164,7 +140,7 @@ export default Plugin.define({
     const openDialog = () => {
       const list = candidates()
       ctx.dialogs.open((dialog) => (
-        <LessonsDialog candidates={list} onApply={() => void apply()} dialog={dialog} />
+        <LessonsDialog candidates={list} busy={busy} onApply={() => void apply()} dialog={dialog} />
       ))
     }
 

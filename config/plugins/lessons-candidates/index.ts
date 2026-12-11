@@ -1,6 +1,6 @@
 import { Plugin } from "@opencode/plugin"
 import { resolve } from "node:path"
-import { commitGateIssues, fileKey, isGitAddCommand, isGitCommitAll, isGitCommitCommand, journalDiff, stagesThenCommits, stagedFiles } from "./commit-gate.ts"
+import { commitGateIssues, commitPathspecs, fileKey, isGitAddCommand, isGitCommitAll, isGitCommitCommand, journalDiff, stagesThenCommits, stagedFiles } from "./commit-gate.ts"
 import { readCandidates } from "./queue.ts"
 import { LessonsRpc } from "./rpc.ts"
 import { APPLY_PROMPT, SESSION_TITLE } from "./shared.ts"
@@ -19,7 +19,7 @@ export default Plugin.define({
     // `touched` journals only what THIS session staged (diff against a
     // pre-call snapshot) or edited, so pre-staged foreign work never becomes
     // "own" (lessons.candidates.md record "чужой staged файл"). An empty
-    // journal means "cannot attribute" and never blocks on its own.
+    // journal blocks: nothing was attributed, so every staged file is foreign.
     const touched = new Map<string, Set<string>>()
     const preAdd = new Map<string, string[] | null>()
     const sessionDir = async (sessionID: string): Promise<string> => {
@@ -58,6 +58,8 @@ export default Plugin.define({
         const issues = stagesThenCommits(command)
           ? ["git add и git commit в одном вызове: гейт видит индекс до add, раздели вызовы"]
           : await commitGateIssues(await targetOf(event.sessionID, input.workdir), touched.get(event.sessionID) ?? new Set())
+        const pathspecs = commitPathspecs(command)
+        if (pathspecs.length) issues.push(`git commit с pathspec (${pathspecs.join(", ")}) стейджит файлы мимо журнала сессии; добавьте файлы через git add и коммитьте без путей`)
         if (isGitCommitAll(command)) issues.push("git commit -a стейджит всё и обходит границу сессии; добавьте файлы через git add")
         if (issues.length) throw new Error(`Коммит заблокирован предкоммитным гейтом: ${issues.join(". ")}. Исправьте и повторите проверку.`)
         return

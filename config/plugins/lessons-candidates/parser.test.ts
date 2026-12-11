@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { parseCandidates, parseTasks } from "./parser.ts"
+import { parseCandidates } from "./parser.ts"
 
 const FIXTURE = [
   "# Очередь кандидатов уроков",
@@ -150,37 +150,15 @@ test("does not fall back to headings inside a tasks section", () => {
   )
 })
 
-test("parses tasks with status from their own file", () => {
+test("does not count hypotheses and owner-clarification sections as candidates", () => {
   const content = [
-    "# Задачи в работе",
-    "",
-    "## Задачи",
-    "",
-    "### 2026-12-10 — сравнение моделей ревьюера",
-    "",
-    "- Статус: завершено 2026-12-10.",
-    "- Факт: шум.",
-    "",
-    "### 2026-12-09 — другая задача",
-    "- Проект: lazytv",
+    "## Гипотезы",
+    "### 2026-12-09 — стенд перед заменой роли",
+    "## На уточнение владельца",
+    "### 2026-12-08 — вопрос владельцу",
   ].join("\n")
-  const tasks = parseTasks(content)
   assert.deepEqual(
-    tasks.map((task) => [task.date, task.project, task.status]),
-    [
-      ["10.12", "global", "завершено 2026-12-10."],
-      ["09.12", "lazytv", null],
-    ],
+    parseCandidates(content).map((item) => item.title),
+    [],
   )
-  assert.deepEqual(tasks.map((task) => task.description), [
-    "сравнение моделей ревьюера",
-    "другая задача",
-  ])
-})
-
-test("tasks never leak into the lessons count", () => {
-  const lessons = ["## Кандидаты", "### 2026-12-10 — lesson one"].join("\n")
-  const tasks = ["## Задачи", "### 2026-12-10 — a task", "### 2026-12-10 — another task"].join("\n")
-  assert.equal(parseCandidates(lessons).length, 1)
-  assert.equal(parseTasks(tasks).length, 2)
 })

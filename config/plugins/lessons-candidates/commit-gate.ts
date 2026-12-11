@@ -11,10 +11,34 @@ const GIT_TOKEN = /^(?:.*[\\/])?git(?:\.exe)?$/i
 // Global git flags that consume the next token as their value.
 const VALUE_FLAGS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix"])
 
+/** True when a shell wrapper carries a whole command inside quotes:
+ * `cmd /c "git commit -m x"` or `powershell -Command "..."`. The agent layer
+ * sees the wrapper as one opaque segment, so the gate must also inspect the
+ * payload; this only adds checks, never removes them. */
+function unwrap(segment: string): string {
+  const m = /^\s*(?:cmd(?:\.exe)?\s+\/c|powershell(?:\.exe)?\s+-command)\s+(.*)$/i.exec(segment)
+  if (!m) return segment
+  const inner = m[1].trim()
+  const quote = inner[0]
+  return (quote === '"' || quote === "'") && inner.length > 1 && inner.endsWith(quote) ? inner.slice(1, -1) : inner
+}
+
+/** Every command line to inspect: each segment plus, for shell wrappers, the
+ * command inside them. */
+function commandLines(command: string): string[] {
+  const lines: string[] = []
+  for (const raw of command.split(SEGMENTS)) {
+    lines.push(raw)
+    const inner = unwrap(raw)
+    if (inner !== raw) lines.push(inner)
+  }
+  return lines
+}
+
 /** Subcommands of every `git` invocation in a (possibly compound) command line. */
 export function gitSubcommands(command: string): string[] {
   const verbs: string[] = []
-  for (const raw of command.split(SEGMENTS)) {
+  for (const raw of commandLines(command)) {
     const tokens = raw.trim().split(/\s+/).filter(Boolean)
     const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
     if (at === -1) continue
@@ -39,7 +63,7 @@ export function isGitAddCommand(command: string): boolean {
  * Detects `-a`/`--all` in any position after the commit verb, including the
  * packed short cluster `-am`. */
 export function isGitCommitAll(command: string): boolean {
-  for (const raw of command.split(SEGMENTS)) {
+  for (const raw of commandLines(command)) {
     const tokens = raw.trim().split(/\s+/).filter(Boolean)
     const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
     if (at === -1) continue
@@ -57,6 +81,78 @@ export function isGitCommitAll(command: string): boolean {
   return false
 }
 
+// Commit options that consume the following token as their value. Optional-value
+// flags (-S/--gpg-sign, -u/--untracked-files) are deliberately absent: git
+// requires their value attached, so a following bare token is a pathspec.
+const COMMIT_VALUE_FLAGS = new Set([
+  "-m", "--message", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message",
+  "--fixup", "--squash", "--author", "--date", "--cleanup", "--pathspec-from-file",
+  "-t", "--template", "--trailer",
+])
+
+// Redirection operators: tokens after them are I/O targets, not pathspecs.
+const REDIRECT_TOKENS = new Set(["<", ">", ">>", "<<", "1>", "2>", "2>>", "&>", "&>>"])
+
+/** Tokens of one command segment; quotes bind words together and are stripped,
+ * so `-m "two words"` stays one flag plus one value token. */
+export function shellTokens(segment: string): string[] {
+  const tokens: string[] = []
+  let current = ""
+  let quote: string | undefined
+  for (const ch of segment) {
+    if (quote) {
+      if (ch === quote) quote = undefined
+      else current += ch
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch
+      continue
+    }
+    if (/\s/.test(ch)) {
+      if (current) tokens.push(current)
+      current = ""
+      continue
+    }
+    current += ch
+  }
+  if (current) tokens.push(current)
+  return tokens
+}
+
+/** Pathspec tokens of every `git commit` in the command. `git commit <paths>`
+ * stages files directly and bypasses the index journal the gate checks; such
+ * commits must stage through `git add` first. */
+export function commitPathspecs(command: string): string[] {
+  const found: string[] = []
+  for (const raw of commandLines(command)) {
+    const tokens = shellTokens(raw)
+    const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
+    if (at === -1) continue
+    let i = at + 1
+    while (i < tokens.length && tokens[i].startsWith("-")) {
+      i += VALUE_FLAGS.has(tokens[i]) ? 2 : 1
+    }
+    if (tokens[i] !== "commit") continue
+    let j = i + 1
+    while (j < tokens.length) {
+      const t = tokens[j]
+      if (t === "--") {
+        found.push(...tokens.slice(j + 1))
+        break
+      }
+      if (REDIRECT_TOKENS.has(t)) break
+      if (t.startsWith("-")) {
+        j += COMMIT_VALUE_FLAGS.has(t) ? 2 : 1
+        continue
+      }
+      found.push(t)
+      j += 1
+    }
+  }
+  return found
+}
+
 /** True when the same command stages (`git add`) before committing, so the
  * pre-commit index is stale: boundary and eol checks cannot see what add
  * stages mid-call. Such chains must be split into separate calls. */
@@ -64,8 +160,7 @@ export function stagesThenCommits(command: string): boolean {
   // Any commit that follows any add in the same call blocks: the index state
   // at commit time is invisible to the gate, even if a commit ran before add.
   let sawAdd = false
-  for (const verb of gitSubcommands(command)) {
-    if (verb === "add") sawAdd = true
+  for (const verb of gitSubcommands(command)) {    if (verb === "add") sawAdd = true
     else if (verb === "commit" && sawAdd) return true
   }
   return false
@@ -200,10 +295,11 @@ export async function commitGateIssues(dir: string, touched: ReadonlySet<string>
   }
 
   // 2. Index boundaries: only files this session edited or added may be staged.
-  if (touched.size > 0) {
-    const foreign = files.filter((f) => !touched.has(fileKey(toplevel, f)))
-    if (foreign.length) issues.push(`в индексе файлы вне правок и git add этой сессии: ${foreign.join(", ")}`)
-  }
+  // An empty journal is not a pass: it means the session staged nothing, so
+  // every staged file is foreign (the owner, another session, or an earlier
+  // run) and committing it silently is what this check exists to prevent.
+  const foreign = files.filter((f) => !touched.has(fileKey(toplevel, f)))
+  if (foreign.length) issues.push(`в индексе файлы вне правок и git add этой сессии: ${foreign.join(", ")}; добавьте свои через git add`)
 
   // 3. Project review script, only when it exists (lazytv-style gate).
   const script = join(toplevel, "tools", "check-review-input.ps1")

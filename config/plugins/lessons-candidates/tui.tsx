@@ -73,36 +73,21 @@ export default Plugin.define({
       setProcessing(true)
       let sessionID: string | undefined
       try {
-        const route = context.ui.router.current()
-        if (route.type !== "session") {
-          context.ui.toast.show({ message: "Откройте сессию и повторите", variant: "error" })
+        // Apply runs in its own fresh session and must not touch the current
+        // chat: the removed compaction here fired on the cumulative token count
+        // (cache read included) and shrank the owner's active session as a side
+        // effect of clicking Apply. Running shells block too, so the pill and
+        // the guard agree on what "busy" means.
+        const [active, shellRaw] = await Promise.all([
+          context.client.session.active(),
+          context.client.shell.list(),
+        ])
+        const shells = (Array.isArray(shellRaw) ? shellRaw : (shellRaw as { data?: unknown })?.data) as
+          | Parameters<typeof shellTasks>[0]
+          | undefined
+        if (Object.keys(active).length > 0 || shellTasks(shells ?? []).length > 0) {
+          context.ui.toast.show({ message: "Дождитесь завершения работы: есть активная сессия или shell", variant: "warning" })
           return
-        }
-        const active = await context.client.session.active()
-        if (Object.keys(active).length > 0) {
-          context.ui.toast.show({ message: "Дождитесь завершения работы: есть работающая сессия", variant: "warning" })
-          return
-        }
-        let tokens: number | undefined
-        try {
-          await context.data.session.sync(route.sessionID)
-          const info = context.data.session.get(route.sessionID)
-          if (info) {
-            tokens =
-              info.tokens.input + info.tokens.output + info.tokens.reasoning + info.tokens.cache.read + info.tokens.cache.write
-          }
-        } catch {
-          // Report below; do not compact on a guess.
-        }
-        if (tokens === undefined) {
-          context.ui.toast.show({ message: "Порог компакции не подтверждён: применяю без компакции", variant: "warning" })
-        }
-        if (tokens !== undefined && tokens > 200000) {
-          await context.client.session.compact({ sessionID: route.sessionID })
-          await Promise.race([
-            context.client.session.wait({ sessionID: route.sessionID }),
-            new Promise((_, reject) => setTimeout(() => reject(new Error("compaction timeout")), 120000)),
-          ])
         }
         const created = await context.client.session.create({ title: SESSION_TITLE })
         const session = (created as { data?: { id?: string } })?.data ?? (created as { id?: string })
@@ -227,7 +212,9 @@ export default Plugin.define({
       ),
     })
 
-    const unregisterKeymap = context.keymap.layer(() => ({
+    // keymap.layer returns void: the layer is removed with the plugin, so
+    // there is no unregister handle to keep.
+    context.keymap.layer(() => ({
       mode: "global",
       commands: [
         {
@@ -244,7 +231,6 @@ export default Plugin.define({
       unwatchFile(RULES_FILE, onFileChange)
       clearInterval(tasksTimer)
       unregisterSlot?.()
-      unregisterKeymap?.()
     }
   },
 })

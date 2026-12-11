@@ -11,29 +11,17 @@ export type Candidate = {
   description: string
 }
 
-export type Task = {
-  /** Raw heading text, kept for the TUI list. */
-  title: string
-  /** Normalized project: "global" or the `- Проект:` value. */
-  project: string
-  /** Formatted date without year, for example "10.12", or null. */
-  date: string | null
-  /** Text after the dash in the heading. */
-  description: string
-  /** `- Статус:` value when present, otherwise null. */
-  status: string | null
-}
-
 const MAX_TITLE = 160
 
-const EXCLUDED_SECTION = /(обработано|архив|processed|формат|шаблон|template|example)/i
+// Hypotheses and owner-clarification sections hold open questions, not lesson
+// candidates: without them in the list a lost `## Кандидаты` header would leak
+// those entries into the fallback count.
+const EXCLUDED_SECTION = /(обработано|архив|processed|формат|шаблон|template|example|гипотез|уточнени)/i
 
 // Background task lists live in a separate file (in-progress.md), but the
 // lessons queue may still carry a historical `## Задачи` section. Tasks are not
 // lesson candidates, so a task section never feeds the candidate fallback.
 const TASK_SECTION = /(^|\s)(задач\w*|tasks?\b|in-progress)/i
-
-const STATUS_LINE = /^[-*+]\s*Статус\s*:\s*(.+?)\s*$/i
 
 type Entry = {
   title: string
@@ -184,62 +172,6 @@ export function parseCandidates(markdown: string): Candidate[] {
     if (!entry.title || seen.has(entry.title)) continue
     seen.add(entry.title)
     result.push(toCandidate(entry))
-  }
-  return result
-}
-
-type TaskEntry = Entry & { status: string | null }
-
-/**
- * Parses the background task list (`in-progress.md`). Tasks live in their own
- * file and are never lesson candidates, so they must not touch the lessons
- * count. A level-3 heading outside a template section is one task; a
- * `- Статус:` line and `- Проект:` line attach to it.
- */
-export function parseTasks(markdown: string): Task[] {
-  const lines = markdown.replace(/\r\n?/g, "\n").split("\n")
-
-  let currentSection = ""
-  let current: TaskEntry | undefined
-  const collected: TaskEntry[] = []
-
-  for (const line of lines) {
-    const heading = parseHeading(line)
-    if (heading) {
-      current = undefined
-      if (heading.level <= 2) {
-        currentSection = heading.title
-      } else if (heading.level === 3 && !/YYYY-MM-DD/.test(heading.title) && !isExcludedSection(currentSection)) {
-        const entry: TaskEntry = { title: heading.title, project: "global", status: null }
-        current = entry
-        collected.push(entry)
-      }
-      continue
-    }
-    if (!current) continue
-    const project = parseProject(line)
-    if (project) {
-      current.project = normalizeProject(project)
-      continue
-    }
-    const status = STATUS_LINE.exec(line)
-    if (status) current.status = cleanTitle(status[1])
-  }
-
-  const ordered = [...collected].sort(compareByIso)
-  const seen = new Set<string>()
-  const result: Task[] = []
-  for (const entry of ordered) {
-    if (!entry.title || seen.has(entry.title)) continue
-    seen.add(entry.title)
-    const candidate = toCandidate(entry)
-    result.push({
-      title: candidate.title,
-      project: candidate.project,
-      date: candidate.date,
-      description: candidate.description,
-      status: entry.status,
-    })
   }
   return result
 }
