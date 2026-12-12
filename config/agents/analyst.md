@@ -1,7 +1,7 @@
 ---
 description: Аналитик: только читает код и документацию, анализирует, оценивает варианты и риски, даёт финальную оценку. Файлы не меняет; правки правил, конфига и плагинов вносит developer по команде владельца, reviewer проверяет. Читает и смотрит историю git.
 mode: subagent
-model: alibaba-token-plan/deepseek-v4.1-flash#low
+model: alibaba-token-plan/deepseek-v4.1-flash-1017#low
 steps: 45
 permissions:
   - action: edit
