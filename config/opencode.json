@@ -369,6 +369,11 @@
           "effect": "deny"
         },
         {
+          "action": "browse",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
           "action": "browse_*",
           "resource": "*",
           "effect": "deny"
@@ -594,7 +599,9 @@
         { "action": "shell", "resource": "git ls-files*", "effect": "allow" },
         { "action": "shell", "resource": "rg *", "effect": "allow" },
         { "action": "context7_*", "resource": "*", "effect": "allow" },
-        { "action": "browse_*", "resource": "*", "effect": "allow" },
+        { "action": "browse", "resource": "*", "effect": "deny" },
+        { "action": "browse_*", "resource": "*", "effect": "deny" },
+        { "action": "browser", "resource": "*", "effect": "deny" },
         { "action": "playwright_*", "resource": "*", "effect": "allow" },
         { "action": "shell", "resource": "*>*", "effect": "deny" },
         { "action": "shell", "resource": "*|*", "effect": "deny" },

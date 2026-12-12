@@ -109,6 +109,9 @@ permissions:
   - action: "context7_*"
     resource: "*"
     effect: allow
+  - action: "browse"
+    resource: "*"
+    effect: deny
   - action: "browse_*"
     resource: "*"
     effect: deny
