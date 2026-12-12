@@ -1,7 +1,7 @@
 ---
 description: Разработчик: реализует изменения в коде по заданию оркестратора, собирает проект и прогоняет быстрые проверки. Архитектуру не решает, коммиты и установки на устройства не делает.
 mode: subagent
-model: alibaba-token-plan/deepseek-v4.1-flash#low
+model: alibaba-token-plan/qwen3.8-flash#low
 steps: 60
 permissions:
   - action: edit
