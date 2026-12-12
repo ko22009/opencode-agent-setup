@@ -7,7 +7,7 @@
 
 - Вариант задаётся как `провайдер/модель#уровень` (`low`, `high`, `max` и другие из каталога). Каждый вариант задаёт `settings.reasoningEffort`; дефолтного варианта в каталоге нет, поэтому без `#` OpenCode не отправляет явный уровень, и решение остаётся за провайдером. Если уровень важен, указывать его явно.
 - Корневой `model` парсит вариант из `#` (2.5.1, схема Selection), но для ролей вариант задавать явно: `agents.<имя>.model`, команда или `--model`; корневой считать запасным.
-- Поле `small_model` в V2 помечено `deprecated` в схеме, но задано в живом `opencode.json` (`alibaba-token-plan/qwen3.8-flash#none`); до подтверждённой замены не удалять. Заголовок сессии (`agents.title.model`) и сжатие контекста (`agents.compaction.model`) работают на `alibaba-token-plan/qwen3.8-flash#none` (мышление выключено); без явной модели наследуется модель сессии. Перед правкой устаревшего поля проверять, что оно ещё используется в текущей версии.
+- Поле `small_model` в V2 помечено `deprecated` в схеме, но задано в живом `opencode.json` (`alibaba-token-plan/deepseek-v4.1-flash#none`); до подтверждённой замены не удалять. Заголовок сессии (`agents.title.model`) и сжатие контекста (`agents.compaction.model`) работают на `alibaba-token-plan/deepseek-v4.1-flash#none` (мышление выключено); без явной модели наследуется модель сессии. Перед правкой устаревшего поля проверять, что оно ещё используется в текущей версии.
 
 ## Оценка прав (2.5.1)
 
@@ -32,7 +32,7 @@
 
 ## Распределение моделей по ролям
 
-- Оркестратор и рабочие роли (`orchestrator`, `developer`, `ui-developer`, `reviewer`, `analyst`, `general`) по умолчанию `alibaba-token-plan/qwen3.8-flash#low` (`variants`: `none`, `low`, `medium`, `xhigh` - варианта `high` нет). Служебные (`title`, `compaction`, `small_model`): `alibaba-token-plan/qwen3.8-flash#none` (мышление выключено). Усиление и `auditor`: `alibaba-token-plan/qwen3.8-flash#medium`. Корневой `model`: `alibaba-token-plan/qwen3.8-flash#low`. `hy4-flash` не используется; запись в каталоге оставлена для старых сессий.
+- Оркестратор и рабочие роли (`orchestrator`, `developer`, `ui-developer`, `reviewer`, `analyst`, `general`) по умолчанию `alibaba-token-plan/deepseek-v4.1-flash#low` (`enableThinking: true`; в DashScope переключатель бинарный: `#none` выключает мышление, `#low`/`#high`/`#max` включают). Служебные (`title`, `compaction`, `small_model`): `alibaba-token-plan/deepseek-v4.1-flash#none` (мышление выключено). Усиление и `auditor`: `alibaba-token-plan/qwen3.8-flash#medium` (`variants`: `none`, `low`, `medium`, `xhigh` - варианта `high` нет). Корневой `model`: `alibaba-token-plan/deepseek-v4.1-flash#low`. `hy4-flash` не используется; запись в каталоге оставлена для старых сессий.
 - `build` и `plan` остаются встроенными primary, скрыты (`hidden`) и не используются; все действия запрещены (`* * deny` в `opencode.json`): случайное переключение не даёт ни чтения, ни записи.
 - Смена модели ревьюера на новое семейство: сначала стенд с 4 подложенными дефектами разных классов, ревьюеры вслепую, ответ-ключ у оркестратора. Решение по находкам стенда и прямому разрешению владельца, не по рейтингам сайтов; наличие модели в каталоге не равно доступности прогона.
 - Сильная `glm-5.3` без flash в ревью не используется. Обычные diff ревьюит `deepseek-v4.1-flash#low`; после первого возврата, на критичной задаче и при упоре в лимит второе мнение даёт `qwen3.8-flash#medium`.
