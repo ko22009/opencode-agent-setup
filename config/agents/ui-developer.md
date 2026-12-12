@@ -103,12 +103,18 @@ permissions:
   - action: skill
     resource: "web-seo-perf"
     effect: allow
+  - action: skill
+    resource: "browser"
+    effect: deny
   - action: "context7_*"
     resource: "*"
     effect: allow
   - action: "browse_*"
     resource: "*"
-    effect: allow
+    effect: ask
+  - action: "browser"
+    resource: "*"
+    effect: deny
   - action: "playwright_*"
     resource: "*"
     effect: allow

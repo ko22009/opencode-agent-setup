@@ -374,6 +374,11 @@
           "effect": "deny"
         },
         {
+          "action": "browser",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
           "action": "playwright_*",
           "resource": "*",
           "effect": "deny"
