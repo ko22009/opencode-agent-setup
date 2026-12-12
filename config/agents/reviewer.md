@@ -1,7 +1,7 @@
 ---
 description: Проверяет изменения на корректность, регрессии и безопасность. Файлы не меняет.
 mode: subagent
-model: alibaba-token-plan/deepseek-v4.1-flash-1017#low
+model: alibaba-token-plan/deepseek-v4.1-flash#low
 steps: 15
 permissions:
   - action: edit
