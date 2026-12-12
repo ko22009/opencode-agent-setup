@@ -354,6 +354,21 @@
           "effect": "allow"
         },
         {
+          "action": "subagent",
+          "resource": "explore",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "plan",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "build",
+          "effect": "deny"
+        },
+        {
           "action": "browse_*",
           "resource": "*",
           "effect": "deny"
@@ -531,6 +546,7 @@
       ]
     },
     "explore": {
+      "hidden": true,
       "model": "opencode-go/deepseek-v4.1-flash#low",
       "permissions": [
         { "action": "edit", "resource": "*", "effect": "deny" },
