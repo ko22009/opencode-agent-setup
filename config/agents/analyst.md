@@ -68,6 +68,9 @@ permissions:
     resource: "*"
     effect: deny
   - action: skill
+    resource: "arch-discovery"
+    effect: allow
+  - action: skill
     resource: "brainstorming"
     effect: allow
   - action: skill

@@ -33,6 +33,7 @@ test("syncTarget exports claude, codex, and cursor cleanly without OpenCode-only
     const claudeRes = syncTarget({ target: "claude", dest: claudeDir });
     assert.ok(claudeRes.count > 10);
     assert.ok(fs.existsSync(path.join(claudeDir, "CLAUDE.md")));
+    assert.ok(fs.existsSync(path.join(claudeDir, "skills", "arch-discovery", "SKILL.md")));
     assert.ok(fs.existsSync(path.join(claudeDir, "skills", "frontend-ui", "SKILL.md")));
     assert.ok(fs.existsSync(path.join(claudeDir, "skills", "backend-reliable", "SKILL.md")));
     assert.ok(fs.existsSync(path.join(claudeDir, "skills", "copy-editing", "SKILL.md")));

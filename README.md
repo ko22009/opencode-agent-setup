@@ -102,6 +102,7 @@ npm run build   # бандл GUI
 
 | Скилл | Когда подключается | Роли |
 |---|---|---|
+| `arch-discovery` | предпроектное интервью ДО кода: продукт/Non-Goals, стек, стратегия рендеринга (SSG/SSR/ISR/CSR/RSC), данные, доступы, интеграции и деплой | `analyst`, `auditor` |
 | `frontend-ui` | вёрстка, дизайн-система, композиция, граничные состояния CRM/таблиц, DOM-инварианты и 1:1 кропы | `ui-developer` |
 | `copy-editing` | UX-микрокопирайт, лендинги, русская редактура без канцелярита и тавтологий, сверка условий между страницами | `ui-developer`, `developer`, `analyst` |
 | `backend-reliable` | БД и миграции, API/идемпотентность, Telegram-боты, защита от IDOR и права, `/health`/бэкап/откат | `developer`, `analyst`, `auditor` |
@@ -114,7 +115,7 @@ npm run build   # бандл GUI
 - `config/AGENTS.md` - ядро правил агентов.
 - `config/agents/` - роли: `analyst`, `developer`, `reviewer`, `auditor`, `ui-developer`.
 - `config/rules/` - регламенты: настройка моделей и прав, ревью, отчёты, цикл, UI, очередь уроков, `in-progress.md`, `windows.md`.
-- `config/skills/` - agent-tuning, backend-reliable, brainstorming, browser-automation, context7-research, copy-editing, frontend-ui, opencode-plugin-dev, project-rules, review-bench, rules-candidates, rules-edit, systematic-debugging, test-driven-development, web-seo-perf.
+- `config/skills/` - agent-tuning, arch-discovery, backend-reliable, brainstorming, browser-automation, context7-research, copy-editing, frontend-ui, opencode-plugin-dev, project-rules, review-bench, rules-candidates, rules-edit, russian-particles, systematic-debugging, test-driven-development, web-seo-perf.
 - `config/plugins/lessons-candidates/` - гейт коммита, очередь уроков, пилюли GUI и TUI; `dist/` собран заранее, `npm run check/test/build` для правок.
 - `adapters/` - манифест переносимого ядра (`manifest.json`), адаптер экспорта в Claude Code, Codex и Cursor (`sync.mjs`) и тест (`sync.test.mjs`).
 - `install.ps1`, `install.sh`, `rollback.ps1`, `rollback.sh`.
@@ -139,7 +140,7 @@ bash ./install.sh
 
 ## Переносимые адаптеры (Claude Code, Codex, Cursor)
 
-`config/` остаётся единственным источником истины. Переносимое ядро (`AGENTS.md`, общие `rules/*.md` и 10 прикладных скиллов) описано в `adapters/manifest.json` и экспортируется в другие среды без OpenCode-специфичных файлов (`opencode.json`, `agents/`, `plugins/`):
+`config/` остаётся единственным источником истины. Переносимое ядро (`AGENTS.md`, общие `rules/*.md` и 12 прикладных скиллов) описано в `adapters/manifest.json` и экспортируется в другие среды без OpenCode-специфичных файлов (`opencode.json`, `agents/`, `plugins/`):
 
 ```bash
 node adapters/sync.mjs --target claude --dry-run   # ~/.claude (CLAUDE.md, rules/, skills/)

@@ -68,6 +68,9 @@ permissions:
     resource: "*"
     effect: deny
   - action: skill
+    resource: "arch-discovery"
+    effect: allow
+  - action: skill
     resource: "context7-research"
     effect: allow
   - action: skill
