@@ -22,6 +22,14 @@
 
 ## Кандидаты
 
+### 2026-12-14 — удаление модели из каталога providers
+
+- Проект: opencode
+- Факт: удаление модели из каталога `providers` в `config/opencode.json` требует проверки её упоминаний в `config/rules/*.md`, README и синхронизации установленной копии в `C:\Users\ko2\.config\opencode` (и `opencode.json`, и `rules/*.md`). После удаления `glm-5.3`, `glm-5.3-flash`, `hy4-flash` правила и установленная копия правил остались с прежним текстом, несоответствие поймал ревьюер.
+- Доказательство: `C:\Users\ko2\Documents\Проект по умолчанию\opencode-agent-setup\config\opencode.json`, `C:\Users\ko2\Documents\Проект по умолчанию\opencode-agent-setup\config\rules\opencode-config.md`, `C:\Users\ko2\.config\opencode\rules\opencode-config.md`
+- Предлагаемое правило: при удалении модели из каталога providers грепом проверить её id во всех `rules/*.md` и README, обновить формулировки и синхронизировать установленную копию конфига и правил; приёмка включает проверку, что удалённой модели нет ни в правилах, ни в живой конфигурации.
+- Область: global
+
 ## Задачи
 
 Фоновые задачи вынесены в `rules/in-progress.md`. Кандидатов уроков в этом разделе нет.
