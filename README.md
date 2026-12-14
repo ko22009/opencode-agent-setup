@@ -198,7 +198,7 @@ macOS / Linux:
 bash ./install.sh
 ```
 
-Добавьте `-NoLaunch` или `--no-launch`, чтобы только установить конфиг без запуска OpenCode. Скрипт копирует `config/` в `~/.config/opencode`, прежний каталог переносит в `~/.config/opencode.bak-<время>`.
+Добавьте `-NoLaunch` или `--no-launch`, чтобы только установить конфиг без запуска OpenCode. Скрипт копирует `config/` в `~/.config/opencode`, прежний каталог переносит в `~/.config/opencode.bak-<время>`, а из прежнего каталога сохраняет `service.json`, `rules/lessons.archive-*.md` и `backups/`. `service.json` содержит секрет (пароль/`route`): не коммитить его и не копировать в шаблон репозитория.
 
 Перед установкой поставьте зависимости плагина: `npm install` в каталоге `config/plugins/lessons-candidates` шаблона, иначе серверная часть плагина не загрузится.
 

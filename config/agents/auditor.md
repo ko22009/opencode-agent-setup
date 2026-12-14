@@ -1,7 +1,7 @@
 ---
 description: Независимый аудитор: диагноз тупиковых багов по переданным фактам и второе мнение по критичной логике и UI, только чтение
 mode: subagent
-model: alibaba-token-plan/qwen3.8-flash#medium
+model: opencode-go/qwen3.8-flash#medium
 steps: 40
 permissions:
   - action: edit
