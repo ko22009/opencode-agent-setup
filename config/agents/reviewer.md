@@ -82,6 +82,9 @@ permissions:
   - action: "chrome-devtools_*"
     resource: "*"
     effect: deny
+  - action: "telegram_*"
+    resource: "*"
+    effect: deny
   - action: skill
     resource: "*"
     effect: deny
