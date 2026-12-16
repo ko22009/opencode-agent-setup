@@ -166,19 +166,7 @@ permissions:
   - action: skill
     resource: "web-seo-perf"
     effect: allow
-  - action: skill
-    resource: "browser"
-    effect: deny
   - action: "context7_*"
-    resource: "*"
-    effect: allow
-  - action: "browse"
-    resource: "*"
-    effect: allow
-  - action: "browse_*"
-    resource: "*"
-    effect: allow
-  - action: "browser"
     resource: "*"
     effect: allow
   - action: "playwright_*"

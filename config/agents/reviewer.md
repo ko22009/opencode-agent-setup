@@ -61,9 +61,6 @@ permissions:
   - action: "context7_*"
     resource: "*"
     effect: deny
-  - action: "browse_*"
-    resource: "*"
-    effect: deny
   - action: "playwright_*"
     resource: "*"
     effect: deny

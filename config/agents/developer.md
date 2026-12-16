@@ -166,21 +166,9 @@ permissions:
   - action: skill
     resource: "browser-automation"
     effect: deny
-  - action: skill
-    resource: "browser"
-    effect: deny
   - action: "context7_*"
     resource: "*"
     effect: allow
-  - action: "browse"
-    resource: "*"
-    effect: deny
-  - action: "browse_*"
-    resource: "*"
-    effect: deny
-  - action: "browser"
-    resource: "*"
-    effect: deny
   - action: "playwright_*"
     resource: "*"
     effect: deny

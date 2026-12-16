@@ -340,21 +340,6 @@
           "effect": "deny"
         },
         {
-          "action": "browse",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "browse_*",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
-          "action": "browser",
-          "resource": "*",
-          "effect": "deny"
-        },
-        {
           "action": "playwright_*",
           "resource": "*",
           "effect": "deny"
@@ -588,18 +573,6 @@
   "update": "auto",
   "mcp": {
     "servers": {
-      "browse": {
-        "type": "local",
-        "command": [
-          "C:\\Users\\ko2\\.local\\bin\\browse.exe",
-          "mcp"
-        ],
-        "environment": {
-          "OPENCODE_BROWSER_RUNTIME": "auto-update"
-        },
-        "cwd": "C:\\Users\\ko2",
-        "pool": true
-      },
       "playwright": {
         "type": "local",
         "command": [
