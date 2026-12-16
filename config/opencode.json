@@ -360,6 +360,11 @@
           "effect": "deny"
         },
         {
+          "action": "chrome-devtools_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
           "action": "context7_*",
           "resource": "*",
           "effect": "deny"
@@ -602,6 +607,15 @@
           "-y",
           "@playwright/mcp@0.0.87",
           "--headless"
+        ]
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "chrome-devtools-mcp@1.16.0",
+          "--autoConnect"
         ]
       },
       "context7": {

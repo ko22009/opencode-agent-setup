@@ -67,6 +67,9 @@ permissions:
   - action: "playwright_*"
     resource: "*"
     effect: deny
+  - action: "chrome-devtools_*"
+    resource: "*"
+    effect: deny
   - action: skill
     resource: "*"
     effect: deny
