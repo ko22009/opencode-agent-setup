@@ -615,8 +615,11 @@
           "npx",
           "-y",
           "chrome-devtools-mcp@1.16.0",
-          "--autoConnect"
-        ]
+          "--userDataDir=C:\\Users\\ko2\\.local\\share\\opencode\\chrome-profile",
+          "--backgroundNewPages",
+          "--idleTimeout=30m"
+        ],
+        "pool": true
       },
       "context7": {
         "type": "remote",
