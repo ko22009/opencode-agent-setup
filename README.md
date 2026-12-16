@@ -1,6 +1,6 @@
 # OpenCode harness
 
-Готовый набор настроек OpenCode под подписку opencode-go: оркестратор, субагенты с разными моделями и правами, правила, 18 профильных скиллов и плагин, который страхует коммиты и ведёт очередь уроков. Репозиторий ставит каталог `~/.config/opencode`, прежний сохраняет резервной копией.
+Готовый набор настроек OpenCode под подписку opencode-go: оркестратор, субагенты с разными моделями и правами, правила, 20 профильных скиллов и плагин, который страхует коммиты и ведёт очередь уроков. Репозиторий ставит каталог `~/.config/opencode`, прежний сохраняет резервной копией.
 
 Источник истины для ролей и моделей - живой `~/.config/opencode`. Значения в `config/agents/*.md` и `config/opencode.json` задают поведение; README описывает, что это даёт и как этим пользоваться.
 
@@ -17,10 +17,10 @@
 
 | Роль | Модель | Что делает | Права коротко |
 |---|---|---|---|
-| `orchestrator` | `deepseek-v4.1-flash#low` | планирует (`lplan`), ставит задания, принимает, коммитит, мержит | не правит код, правила и документы; `shell` только из allow-списка; из скиллов разрешён только `lplan` |
+| `orchestrator` | `deepseek-v4.1-flash#low` | планирует (`lplan`), ставит задания, принимает, коммитит, мержит, ведёт `project-mentor` и `context-reset` | не правит код, правила и документы; `shell` только из allow-списка; из скиллов разрешены только `lplan`, `project-mentor`, `context-reset` |
 | `developer` | `deepseek-v4.1-flash#low` | код, сборка, проверки, заголовок коммита, правки правил по команде владельца | правит и запускает; без `commit`, `push`, `reset`, `clean`, `checkout` |
 | `ui-developer` | `deepseek-v4.1-flash#low` | вёрстка, стили, компоненты, UI-интерактивность, тексты и приёмка UI | как `developer`; веб через Playwright/DOM-инварианты и Chrome MCP `browse`, Android через `uiautomator dump` |
-| `analyst` | `deepseek-v4.1-flash#low` | рыночное и техническое исследование, раунды `lplan`, `arch-discovery`, риски, финальная оценка | только чтение; файлы не меняет |
+| `analyst` | `deepseek-v4.1-flash#low` | рыночное и техническое исследование, раунды `lplan`, `arch-discovery`, пакеты фактов для `project-mentor` и `context-reset`, риски, финальная оценка | только чтение; файлы не меняет |
 | `reviewer` | `deepseek-v4.1-flash#low` | ревью diff (и вне git по списку файлов/замерам), регрессии, IDOR и UI | только чтение diff и git, без скиллов |
 | `auditor` | `qwen3.8-flash#medium` | тупиковые баги (после 2 возвратов), деньги, доступы, второе мнение | только чтение |
 | `explore`, `general` | `deepseek-v4.1-flash#low` | быстрый поиск и широкая инвентаризация | только чтение |
@@ -41,7 +41,7 @@ flowchart TD
     C["Коммит оркестратора"]
     L["Очередь уроков<br/>rules/lessons.candidates.md"]
 
-    O -->|исследование / lplan| A
+    O -->|исследование / lplan / mentor / reset| A
     O -->|задание| D
     O -->|UI-задача| U
     A -->|утверждения, факты, оценка| O
@@ -53,6 +53,26 @@ flowchart TD
     O -->|после проверок| C
     O -->|урок| L
     L -->|пачка: rules-candidates -> rules-edit| O
+```
+
+### Схема: разбор проекта и стоп-кран (`project-mentor` / `context-reset`)
+
+```mermaid
+flowchart TD
+    U["Владелец"] --> O["orchestrator (диалог, пауза правок, решения)"]
+
+    O -->|"разбери проект / квиз / как чинить"| PM["skill: project-mentor"]
+    PM -->|"read-only: код, docs, runbook"| A1["analyst"]
+    A1 -->|"суть, схема, файл:строка, вопросы/авария"| O
+    O -->|"1 блок или 1 вопрос за ход (map/quiz/drill)"| U
+
+    O -->|"не понимаю / запутался / 2+ переделай"| CR["skill: context-reset"]
+    CR -->|"стоп developer, ui-developer, коммиты"| P["Пауза правок"]
+    P -->|"нужны факты по коду/diff?"| A2["analyst (опционально, 1 вызов)"]
+    A2 -->|"состояние, расхождение, варианты A/B/C"| O
+    P -->|"хватает чата + git status/diff --stat"| O
+    O -->|"сводка до 12 строк + выбор A/B/C"| U
+    U -->|"выбран вариант"| D["developer / ui-developer / lplan / project-mentor"]
 ```
 
 ## Поток задачи
@@ -91,12 +111,14 @@ flowchart TD
 
 Каждый следующий ответ оркестратора начинается ровно с 1 строки сводки (`Принято: 1-2; пункт 3 -> B; открыто: 4-6.`) и продолжает раунд, пока вы не скажете `implement` / `делай`.
 
-### Каталог всех 18 скиллов
+### Каталог всех 20 скиллов
 
-#### Планирование, продукт и архитектура
+#### Планирование, продукт, онбординг и архитектура
 | Скилл | Когда использовать | Пример запроса | Роли |
 |---|---|---|---|
 | `lplan` | согласование плана утверждениями, короткие ответы `3b`, рыночное исследование нового продукта с `[факт: <URL>]` vs `[гипотеза]` | «lplan: добавим экспорт в CSV» / «проверь идею продукта в рынок» | `orchestrator`, `analyst` |
+| `project-mentor` | интерактивный гид и тренажёр по проекту: суть + Mermaid-схема (`map`), квиз по коду (`quiz`), симуляция поломок (`drill`) | «разбери проект» / «квиз по проекту» / «как чинить» | `orchestrator`, `analyst` |
+| `context-reset` | стоп-кран при потере нити или 2+ подряд «переделай»: пауза правок, сводка состояния, расхождение и варианты `A/B/C` | «не понимаю что происходит» / «стоп, объясни» | `orchestrator`, `analyst` |
 | `arch-discovery` | 7 архитектурных блоков ДО кода (границы/Non-Goals, стек, клиент/сервер, данные, доступы, интеграции, деплой) -> `docs/architecture.md` | «прогони arch-discovery для нового сервиса» | `analyst`, `auditor` |
 | `brainstorming` | сравнение 2-3 существенно разных подходов к отдельной фиче внутри уже выбранного стека | «сравни варианты реализации кэша» | `analyst` |
 | `context7-research` | сверка актуальных API, версий и дефолтов библиотек по документации (не по памяти) | срабатывает автоматически при работе с библиотеками | `analyst`, `developer`, `ui-developer`, `auditor`, `general` |
@@ -142,7 +164,7 @@ flowchart TD
 
 Правила - это список «действие, шаблон, эффект» (`allow`, `ask`, `deny`). Работает **последнее совпавшее правило**, слои идут так: встроенный дефолт агента, права верхнего уровня `opencode.json`, права роли. Поэтому роль может запретить глобально разрешённое и наоборот.
 
-- У `orchestrator` первым shell-правилом `deny *`, дальше явный allow-список: `git status`, `diff`, `log`, `show`, `ls-files`, `add` (только явные файлы), `commit`, `branch`, `checkout` (ветки), `merge`. `git push` и `git tag` спрашивают. Сеть (`ssh`, `curl`, `ping`), поиск (`grep`, `rg`), браузер и внешние каталоги (кроме `~/.config/opencode`, `projects` и каталога шаблона) запрещены: это работа ролей. Из скиллов оркестратору разрешён только `lplan`. Чтение - только артефакты (`.md`, `.txt`, `.log`, `.json`, `.jsonl`); правка - только очередь уроков.
+- У `orchestrator` первым shell-правилом `deny *`, дальше явный allow-список: `git status`, `diff`, `log`, `show`, `ls-files`, `add` (только явные файлы), `commit`, `branch`, `checkout` (ветки), `merge`. `git push` и `git tag` спрашивают. Сеть (`ssh`, `curl`, `ping`), поиск (`grep`, `rg`), браузер и внешние каталоги (кроме `~/.config/opencode`, `projects` и каталога шаблона) запрещены: это работа ролей. Из скиллов оркестратору разрешены только `lplan`, `project-mentor` и `context-reset`. Чтение - только артефакты (`.md`, `.txt`, `.log`, `.json`, `.jsonl`); правка - только очередь уроков.
 - Тесты, сборки и визуальные проверки запускают роли (`developer`, `ui-developer`); оркестратор их сам не запускает и не перезапускает, принимает по артефакту: команда, вывод, код возврата.
 - У `orchestrator` `edit` закрыт на всё (`* deny`), кроме очереди уроков; у читающих ролей `edit` закрыт полностью; чтение `*.env` спрашивает подтверждение.
 - Шаблоны пишутся без пробела перед `*`: `git status*` матчит и голую команду, `git status *` - нет.
@@ -179,7 +201,7 @@ npm run build   # бандл GUI
 - `config/AGENTS.md` - ядро правил агентов.
 - `config/agents/` - роли: `analyst`, `developer`, `reviewer`, `auditor`, `ui-developer`.
 - `config/rules/` - регламенты: настройка моделей и прав, ревью, отчёты, цикл, UI, очередь уроков, `in-progress.md`, `windows.md`.
-- `config/skills/` - 18 скиллов: `agent-tuning`, `arch-discovery`, `backend-reliable`, `brainstorming`, `browser-automation`, `context7-research`, `copy-editing`, `frontend-ui`, `lplan`, `opencode-plugin-dev`, `project-rules`, `review-bench`, `rules-candidates`, `rules-edit`, `russian-particles`, `systematic-debugging`, `test-driven-development`, `web-seo-perf`.
+- `config/skills/` - 20 скиллов: `agent-tuning`, `arch-discovery`, `backend-reliable`, `brainstorming`, `browser-automation`, `context-reset`, `context7-research`, `copy-editing`, `frontend-ui`, `lplan`, `opencode-plugin-dev`, `project-mentor`, `project-rules`, `review-bench`, `rules-candidates`, `rules-edit`, `russian-particles`, `systematic-debugging`, `test-driven-development`, `web-seo-perf`.
 - `config/plugins/lessons-candidates/` - гейт коммита, очередь уроков, пилюли GUI и TUI; `dist/` собран заранее, `npm run check/test/build` для правок.
 - `adapters/` - манифест переносимого ядра (`manifest.json`), адаптер экспорта в Claude Code, Codex и Cursor (`sync.mjs`) и тест (`sync.test.mjs`).
 - `install.ps1`, `install.sh`, `rollback.ps1`, `rollback.sh`.
@@ -204,7 +226,7 @@ bash ./install.sh
 
 ## Переносимые адаптеры (Claude Code, Codex, Cursor)
 
-`config/` остаётся единственным источником истины. Переносимое ядро (`AGENTS.md`, общие `rules/*.md` и 13 прикладных скиллов, включая `lplan` и `arch-discovery`) описано в `adapters/manifest.json` и экспортируется в другие среды без OpenCode-специфичных файлов (`opencode.json`, `agents/`, `plugins/`):
+`config/` остаётся единственным источником истины. Переносимое ядро (`AGENTS.md`, общие `rules/*.md` и 15 прикладных скиллов, включая `lplan`, `arch-discovery`, `project-mentor` и `context-reset`) описано в `adapters/manifest.json` и экспортируется в другие среды без OpenCode-специфичных файлов (`opencode.json`, `agents/`, `plugins/`):
 
 ```bash
 node adapters/sync.mjs --target claude --dry-run   # ~/.claude (CLAUDE.md, rules/, skills/)

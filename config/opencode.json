@@ -290,6 +290,16 @@
           "effect": "allow"
         },
         {
+          "action": "skill",
+          "resource": "project-mentor",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "context-reset",
+          "effect": "allow"
+        },
+        {
           "action": "subagent",
           "resource": "*",
           "effect": "allow"
