@@ -185,6 +185,50 @@ export function commitPathspecs(command: string): string[] {
   return found
 }
 
+// Add options that consume the following token as their value.
+const ADD_VALUE_FLAGS = new Set(["--pathspec-from-file", "--chmod"])
+
+function isBroadPathspec(token: string): boolean {
+  const t = token.replaceAll("\\", "/")
+  if (t === "." || t === "./" || t === ":" || t.startsWith(":(")) return true
+  return /[*?[\]]/.test(t)
+}
+
+/** Explicit, non-wildcard pathspecs passed to `git add` in the command. Used to
+ * attribute files that were already partially staged before `git add <file>`
+ * without attributing unrelated pre-staged foreign files. */
+export function addPathspecs(command: string): string[] {
+  const found: string[] = []
+  for (const raw of commandLines(command)) {
+    const tokens = shellTokens(raw)
+    const at = tokens.findIndex((t) => GIT_TOKEN.test(t))
+    if (at === -1) continue
+    let i = at + 1
+    while (i < tokens.length && tokens[i].startsWith("-")) {
+      i += VALUE_FLAGS.has(tokens[i]) ? 2 : 1
+    }
+    if (tokens[i] !== "add") continue
+    let j = i + 1
+    let afterDash = false
+    while (j < tokens.length) {
+      const t = tokens[j]
+      if (REDIRECT_TOKENS.has(t)) break
+      if (!afterDash && t === "--") {
+        afterDash = true
+        j += 1
+        continue
+      }
+      if (!afterDash && t.startsWith("-")) {
+        j += ADD_VALUE_FLAGS.has(t) ? 2 : 1
+        continue
+      }
+      if (!isBroadPathspec(t)) found.push(t)
+      j += 1
+    }
+  }
+  return found
+}
+
 /** True when the same command stages (`git add`) before committing, so the
  * pre-commit index is stale: boundary and eol checks cannot see what add
  * stages mid-call. Such chains must be split into separate calls. */
@@ -192,7 +236,8 @@ export function stagesThenCommits(command: string): boolean {
   // Any commit that follows any add in the same call blocks: the index state
   // at commit time is invisible to the gate, even if a commit ran before add.
   let sawAdd = false
-  for (const verb of gitSubcommands(command)) {    if (verb === "add") sawAdd = true
+  for (const verb of gitSubcommands(command)) {
+    if (verb === "add") sawAdd = true
     else if (verb === "commit" && sawAdd) return true
   }
   return false
@@ -285,6 +330,29 @@ export async function stagedFiles(dir: string): Promise<{ toplevel: string; file
   const r = await run("git", ["diff", "--cached", "--name-only"], toplevel, 10000)
   if (r.code !== 0) return undefined
   return { toplevel, files: r.stdout.split(/\r?\n/).filter(Boolean) }
+}
+
+/** Current branch name of the repository at `dir`, undefined when detached
+ * or not a git repository. symbolic-ref also names an unborn branch, where
+ * rev-parse --abbrev-ref HEAD fails. */
+export async function currentBranch(dir: string): Promise<string | undefined> {
+  const r = await run("git", ["symbolic-ref", "--short", "HEAD"], dir, 10000)
+  if (r.code !== 0) return undefined
+  const branch = r.stdout.trim()
+  return branch || undefined
+}
+
+// Projects where feature branches are mandatory (project AGENTS.md): warn when
+// a blocked commit was about to land on master.
+export const MASTER_BRANCH_PROJECTS: ReadonlySet<string> = new Set(["c:/projects/openwrt"])
+
+/** Informational warning, never a block: says that the current branch is
+ * master in a project that expects a separate feature branch. */
+export async function masterBranchWarning(dir: string, projects: ReadonlySet<string> = MASTER_BRANCH_PROJECTS): Promise<string | undefined> {
+  const toplevel = await gitToplevel(dir)
+  if (!toplevel || !projects.has(toplevel.replaceAll("\\", "/").toLowerCase())) return undefined
+  if ((await currentBranch(toplevel)) !== "master") return undefined
+  return "сейчас ветка master, коммит уйдёт в master"
 }
 
 export interface GateOptions {

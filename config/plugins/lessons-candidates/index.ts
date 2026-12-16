@@ -1,8 +1,9 @@
 import { Plugin } from "@opencode/plugin"
 import { resolve } from "node:path"
-import { commitGateIssues, commitPathspecs, fileKey, isGitAddCommand, isGitBranchForceDelete, isGitCommitAll, isGitCommitCommand, journalDiff, stagesThenCommits, stagedFiles } from "./commit-gate.ts"
+import { addPathspecs, commitGateIssues, commitPathspecs, fileKey, isGitAddCommand, isGitBranchForceDelete, isGitCommitAll, isGitCommitCommand, journalDiff, masterBranchWarning, stagesThenCommits, stagedFiles } from "./commit-gate.ts"
 import { readCandidates } from "./queue.ts"
 import { LessonsRpc } from "./rpc.ts"
+import { startDailySessionPruner, type SessionPruneClient } from "./session-prune.ts"
 import { APPLY_PROMPT, SESSION_TITLE } from "./shared.ts"
 
 // The window cannot touch the queue file, so the server part exposes it over
@@ -22,19 +23,40 @@ export default Plugin.define({
     // journal blocks: nothing was attributed, so every staged file is foreign.
     const touched = new Map<string, Set<string>>()
     const preAdd = new Map<string, string[] | null>()
+    const parentCache = new Map<string, string | null>()
     // When an orchestrator resumes an existing subagent session with a new
     // description, OpenCode keeps the session's original title; record the
     // latest description so the in-progress pill reflects the current step.
     const latestTitles = new Map<string, string>()
-    const sessionDir = async (sessionID: string): Promise<string> => {
+    const sessionInfo = async (sessionID: string): Promise<{ dir?: string; parentID?: string | null }> => {
       try {
-        const info = (await context.session.get({ sessionID })) as { location?: { directory?: string } }
-        const dir = info?.location?.directory
-        if (typeof dir === "string" && dir) return dir
+        const info = (await context.session.get({ sessionID })) as { location?: { directory?: string }; parentID?: string | null }
+        const parentID = typeof info?.parentID === "string" && info.parentID ? info.parentID : null
+        parentCache.set(sessionID, parentID)
+        return {
+          dir: typeof info?.location?.directory === "string" && info.location.directory ? info.location.directory : undefined,
+          parentID,
+        }
       } catch {
-        // Fall through to the server cwd; a wrong base only widens paths.
+        return {}
       }
-      return process.cwd()
+    }
+    const sessionDir = async (sessionID: string): Promise<string> => {
+      const info = await sessionInfo(sessionID)
+      return info.dir ?? process.cwd()
+    }
+    const sessionLineage = async (sessionID: string): Promise<string[]> => {
+      const chain: string[] = []
+      let cur: string | null = sessionID
+      for (let depth = 0; cur && depth < 8 && !chain.includes(cur); depth += 1) {
+        chain.push(cur)
+        if (parentCache.has(cur)) {
+          cur = parentCache.get(cur) ?? null
+        } else {
+          cur = (await sessionInfo(cur)).parentID ?? null
+        }
+      }
+      return chain
     }
     const targetOf = async (sessionID: string, workdir?: string) => {
       const base = await sessionDir(sessionID)
@@ -45,6 +67,15 @@ export default Plugin.define({
       if (!set) touched.set(sessionID, (set = new Set()))
       return set
     }
+    // Propagate subagent edits/adds to parent sessions so the orchestrator can
+    // commit files edited by its developer/ui-developer subagents directly.
+    const markTouched = async (sessionID: string, key: string) => {
+      for (const id of await sessionLineage(sessionID)) journal(id).add(key)
+    }
+
+    // Auto-delete root sessions (active and archived) older than 3 days once
+    // every evening (22:00 local time), with a delayed catch-up on startup.
+    startDailySessionPruner(context.session as unknown as SessionPruneClient)
 
     await context.tool.hook("execute.before", async (event) => {
       const input = (event.input ?? {}) as { command?: string; path?: string; workdir?: string; sessionID?: string; description?: string }
@@ -68,13 +99,21 @@ export default Plugin.define({
         if (!isGitCommitCommand(command)) return
         // add-then-commit in one call stages files the boundary and eol checks
         // cannot see before the commit runs; force splitting the calls.
+        const dir = await targetOf(event.sessionID, input.workdir)
         const issues = stagesThenCommits(command)
           ? ["git add и git commit в одном вызове: гейт видит индекс до add, раздели вызовы"]
-          : await commitGateIssues(await targetOf(event.sessionID, input.workdir), touched.get(event.sessionID) ?? new Set())
+          : await commitGateIssues(dir, touched.get(event.sessionID) ?? new Set())
         const pathspecs = commitPathspecs(command)
         if (pathspecs.length) issues.push(`git commit с pathspec (${pathspecs.join(", ")}) стейджит файлы мимо журнала сессии; добавьте файлы через git add и коммитьте без путей`)
         if (isGitCommitAll(command)) issues.push("git commit -a стейджит всё и обходит границу сессии; добавьте файлы через git add")
-        if (issues.length) throw new Error(`Коммит заблокирован предкоммитным гейтом: ${issues.join(". ")}. Исправьте и повторите проверку.`)
+        if (issues.length) {
+          // execute.before throws before the shell tool runs, so nothing in the
+          // compound command (not even an earlier checkout -b) was executed.
+          const warn = await masterBranchWarning(dir)
+          throw new Error(
+            `Коммит заблокирован предкоммитным гейтом: ${issues.join(". ")}. Команда отклонена целиком и НЕ выполнялась (в том числе \`git checkout -b\` и \`git add\` в том же вызове). Если ветки ещё нет - создай её отдельным вызовом и проверь \`git branch --show-current\`, затем \`git add\` отдельным вызовом, затем \`git commit\` отдельным вызовом.${warn ? ` ${warn}.` : ""}`,
+          )
+        }
         return
       }
       // Built-in file-changing tools per docs (permissions.mdx: edit targets
@@ -82,7 +121,7 @@ export default Plugin.define({
       // journaled; boundary findings for them are honestly uncovered.
       if (event.tool === "edit" || event.tool === "write" || event.tool === "patch") {
         if (typeof input.path !== "string" || !input.path) return
-        journal(event.sessionID).add(fileKey(await targetOf(event.sessionID), input.path))
+        await markTouched(event.sessionID, fileKey(await targetOf(event.sessionID), input.path))
       }
     })
 
@@ -94,10 +133,19 @@ export default Plugin.define({
       const input = (event.input ?? {}) as { command?: string; workdir?: string }
       const command = typeof input.command === "string" ? input.command : ""
       if (!isGitAddCommand(command)) return
-      const staged = await stagedFiles(await targetOf(event.sessionID, input.workdir))
+      const dir = await targetOf(event.sessionID, input.workdir)
+      const staged = await stagedFiles(dir)
       if (!staged) return
-      const set = journal(event.sessionID)
-      for (const f of journalDiff(snapshot, staged.files)) set.add(fileKey(staged.toplevel, f))
+      const stagedKeys = new Set(staged.files.map((f) => fileKey(staged.toplevel, f)))
+      for (const f of journalDiff(snapshot, staged.files)) {
+        await markTouched(event.sessionID, fileKey(staged.toplevel, f))
+      }
+      // Also attribute explicit non-wildcard pathspecs when the file was
+      // already partially staged before this `git add <file>` call.
+      for (const p of addPathspecs(command)) {
+        const key = fileKey(dir, p)
+        if (stagedKeys.has(key)) await markTouched(event.sessionID, key)
+      }
     })
     await context.rpc.register(LessonsRpc, {
       async list() {

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.tui.json",
-    "test": "node --test parser.test.ts commit-gate.test.ts",
+    "test": "node --test parser.test.ts commit-gate.test.ts session-prune.test.ts",
     "build": "vite build"
   },
   "exports": {

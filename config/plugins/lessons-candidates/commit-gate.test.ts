@@ -4,8 +4,10 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
+  addPathspecs,
   commitGateIssues,
   commitPathspecs,
+  currentBranch,
   fileKey,
   gitSubcommands,
   isGitAddCommand,
@@ -14,6 +16,7 @@ import {
   isGitCommitCommand,
   isXmlOrMetadata,
   journalDiff,
+  masterBranchWarning,
   parseEolLine,
   run,
   stagesThenCommits,
@@ -183,6 +186,7 @@ test("sees git commands inside shell wrappers", () => {
 })
 
 test("detects add-before-commit chains in one command", () => {
+  assert.ok(stagesThenCommits("git checkout -b feat && git add x && git commit -m m"))
   assert.ok(stagesThenCommits("git add x && git commit -m m"))
   assert.ok(stagesThenCommits("git add -A; git commit -a"))
   // A commit after the first add in the same call must block even when an
@@ -191,6 +195,23 @@ test("detects add-before-commit chains in one command", () => {
   assert.ok(!stagesThenCommits("git commit -m m && git add x"))
   assert.ok(!stagesThenCommits("git add x"))
   assert.ok(!stagesThenCommits("git commit -m m"))
+})
+
+test("warns about master only in projects with mandatory feature branches", async () => {
+  const { dir, cleanup } = tmpRepo()
+  try {
+    await initRepo(dir)
+    await git(dir, "symbolic-ref", "HEAD", "refs/heads/master")
+    assert.equal(await currentBranch(dir), "master")
+    const toplevel = (await git(dir, "rev-parse", "--show-toplevel")).stdout.trim().replaceAll("\\", "/").toLowerCase()
+    const projects = new Set([toplevel])
+    assert.equal(await masterBranchWarning(dir, projects), "сейчас ветка master, коммит уйдёт в master")
+    assert.equal(await masterBranchWarning(dir, new Set()), undefined)
+    await git(dir, "symbolic-ref", "HEAD", "refs/heads/feature")
+    assert.equal(await masterBranchWarning(dir, projects), undefined)
+  } finally {
+    cleanup()
+  }
 })
 
 test("journal only grows by files newly staged by this session's add", () => {
@@ -221,6 +242,18 @@ test("gate still blocks foreign staged files when journal came from add diff", a
   } finally {
     cleanup()
   }
+})
+
+test("extracts explicit non-wildcard pathspecs from git add", () => {
+  assert.deepEqual(addPathspecs("git add docs/vpn-network.md"), ["docs/vpn-network.md"])
+  assert.deepEqual(addPathspecs("git add -- docs/a.md docs/b.md"), ["docs/a.md", "docs/b.md"])
+  assert.deepEqual(addPathspecs('git -C sub add -f "dir/my file.md"'), ["dir/my file.md"])
+  assert.deepEqual(addPathspecs("git add -A"), [])
+  assert.deepEqual(addPathspecs("git add ."), [])
+  assert.deepEqual(addPathspecs("git add -u"), [])
+  assert.deepEqual(addPathspecs("git add docs/*.md"), [])
+  assert.deepEqual(addPathspecs("git add :(top)docs/a.md"), [])
+  assert.deepEqual(addPathspecs("git add docs/a.md > out.log"), ["docs/a.md"])
 })
 
 test("gate runs project check-review-input.ps1 only when it exists", async () => {

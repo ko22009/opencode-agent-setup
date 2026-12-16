@@ -68,6 +68,69 @@ permissions:
     resource: "git branch -D*"
     effect: deny
   - action: shell
+    resource: "git symbolic-ref*"
+    effect: deny
+  - action: shell
+    resource: "git read-tree*"
+    effect: deny
+  - action: shell
+    resource: "git update-ref*"
+    effect: deny
+  - action: shell
+    resource: "git apply --cached*"
+    effect: deny
+  - action: shell
+    resource: "git restore --staged*"
+    effect: deny
+  - action: shell
+    resource: "git -C * push*"
+    effect: deny
+  - action: shell
+    resource: "git -C * commit*"
+    effect: deny
+  - action: shell
+    resource: "git -C * reset*"
+    effect: deny
+  - action: shell
+    resource: "git -C * clean*"
+    effect: deny
+  - action: shell
+    resource: "git -C * checkout*"
+    effect: deny
+  - action: shell
+    resource: "git -C * switch*"
+    effect: deny
+  - action: shell
+    resource: "git -C * tag*"
+    effect: deny
+  - action: shell
+    resource: "git -C * merge*"
+    effect: deny
+  - action: shell
+    resource: "git -C * pull*"
+    effect: deny
+  - action: shell
+    resource: "git -C * rebase*"
+    effect: deny
+  - action: shell
+    resource: "git -C * branch -D*"
+    effect: deny
+  - action: shell
+    resource: "git -C * symbolic-ref*"
+    effect: deny
+  - action: shell
+    resource: "git -C * read-tree*"
+    effect: deny
+  - action: shell
+    resource: "git -C * update-ref*"
+    effect: deny
+  - action: shell
+    resource: "git -C * apply --cached*"
+    effect: deny
+  - action: shell
+    resource: "git -C * restore --staged*"
+    effect: deny
+  - action: shell
     resource: "rm *"
     effect: deny
   - action: shell
@@ -149,5 +212,6 @@ permissions:
 
 Жёсткие лимиты (не нарушать):
 - Файлы > 200 строк целиком не читать: сначала `grep`, затем `read(offset, limit)` только нужного диапазона.
+- Ветки, индекс, коммит, мерж и git-plumbing - не твоя роль: если в задании просят сделать их, сразу верни отказ оркестратору на 1-м шаге без вызова `shell`.
 - Не использовать `shell` для `ls`/`cat`/`sed`/`grep`/`head`/`tail` (только встроенные `read`/`grep`/`glob`), не вызывать `rm`/`Remove-Item` (временные файлы в `%TEMP%` не чисти) и не ставить слепые `sleep`/`Start-Sleep`.
 - При очевидном исправлении не писать одноразовые проверочные скрипты (достаточно `build`/`tsc` или существующего теста модуля).
