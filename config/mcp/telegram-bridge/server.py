@@ -44,6 +44,7 @@ class TelegramBridge:
         self._client: Any = None
         self._env: dict[str, str] = {}
         self._allowed: set[str] = set()
+        self._me_label: str = "me (owner)"
 
     def reload_config(self) -> None:
         self._env = load_env()
@@ -79,6 +80,11 @@ class TelegramBridge:
             await self._client.connect()
         if not await self._client.is_user_authorized():
             raise RuntimeError("Telegram session is not authorized. Run auth.py to sign in.")
+        if self._me_label == "me (owner)":
+            me = await self._client.get_me()
+            name = (getattr(me, "first_name", None) or "").strip()
+            if name:
+                self._me_label = f"me ({name}, owner)"
         return self._client
 
     async def read_messages(self, chat: str, limit: int = 10) -> dict[str, Any]:
@@ -95,7 +101,7 @@ class TelegramBridge:
                 {
                     "id": m.id,
                     "date": m.date.isoformat() if m.date else None,
-                    "from": "me" if m.out else f"@{norm}",
+                    "from": self._me_label if m.out else f"@{norm}",
                     "text": m.message or "",
                 }
             )
@@ -174,7 +180,7 @@ TOOLS = [
     },
     {
         "name": "tg_send",
-        "description": "Send a text message to an allowlisted Telegram chat/bot (e.g. @maria_talent).",
+        "description": "Send a text message on behalf of the owner to an allowlisted Telegram chat/bot (e.g. @maria_talent). Never address the recipient by the owner's name; do not share personal PII/emails without owner confirmation.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -186,7 +192,7 @@ TOOLS = [
     },
     {
         "name": "tg_ask_and_wait",
-        "description": "Send a message to an allowlisted Telegram bot (e.g. @maria_talent) and wait for its reply.",
+        "description": "Send a message on behalf of the owner to an allowlisted Telegram bot (e.g. @maria_talent) and wait for its reply. Never address the bot by the owner's name; do not share personal PII/emails without owner confirmation.",
         "inputSchema": {
             "type": "object",
             "properties": {
